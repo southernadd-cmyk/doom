@@ -214,3 +214,51 @@ nav:has(#choices.detail) #choices button {
   nav:has(#choices.detail) #choices { height: 2.5rem; }
   nav:has(#choices.detail) #hint { padding-block: .2rem; }
 }
+
+/* Viewport-first layout: a compact HUD caption instead of a reserved banner.
+   Results overlay the scene only while the player is reading them. */
+nav {
+  height: auto;
+  grid-template-rows: auto auto;
+  position: relative;
+  border-top: 1px solid #79654d;
+}
+#hint {
+  font-size: clamp(.8rem, 1.1vw, 1rem);
+  padding: .12em .5em;
+  background: #211d19;
+  line-height: 1.25;
+}
+#choices {
+  height: clamp(4rem, 11dvh, 6rem);
+}
+#hud {
+  width: min(100%, 140dvh);
+}
+section[aria-label="Player status"] {
+  background-color: #191919;
+}
+nav:has(#choices.detail) #hint,
+nav:has(#choices.confirm) #hint {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  max-height: 32dvh;
+  overflow: auto;
+  padding: .6em 1em;
+  font-size: clamp(1rem, 1.6vw, 1.5rem);
+  background: #171411f5;
+  border-top: 1px solid #79654d;
+}
+nav:has(#choices.detail) #choices {
+  height: clamp(4rem, 11dvh, 6rem);
+}
+nav:has(#choices.detail) #choices button {
+  grid-row: 1 / -1;
+}
+.large #hint { font-size: clamp(1rem, 1.7vw, 1.5rem); }
+@media (max-height: 480px) {
+  #choices, nav:has(#choices.detail) #choices { height: 4rem; }
+}
