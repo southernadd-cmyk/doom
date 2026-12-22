@@ -5,11 +5,15 @@ import { createRun } from './core/run-state';
 import { resolveAction, relativeFacing, type Action } from './core/turn';
 import { starterSector } from './core/sector';
 import { isWalkable } from './core/grid';
+import { starterEnemies, resolveEncounterAction } from './core/encounter';
+import { enemyAt, enemyKinds } from './core/enemies';
+import { targetAhead } from './core/combat';
 import './style.css';
 
 const status = document.querySelector<HTMLElement>('#status')!;
 const viewport = document.querySelector<HTMLElement>('#viewport')!;
 let state = resolveAction(createRun(0), starterSector, { type: 'look', direction: 'east' }).state;
+const enemies = starterEnemies();
 let sector: ReturnType<typeof mountSector> | undefined;
 try {
   sector = mountSector(viewport, starterSector, state);
@@ -22,12 +26,13 @@ function summary() {
   const { x, y, facing, health, armour, bullets } = state.player;
   const offsets = {north:[0,-1],east:[1,0],south:[0,1],west:[-1,0]};
   const exits = ([['ahead',0],['behind',2],['left',-1],['right',1]] as const)
-    .filter(([,offset]) => { const [dx,dy] = offsets[relativeFacing(facing,offset)]; return isWalkable(starterSector,x+dx,y+dy); }).map(([name]) => name);
+    .filter(([,offset]) => { const [dx,dy] = offsets[relativeFacing(facing,offset)]; return isWalkable(starterSector,x+dx,y+dy) && !enemyAt(enemies,x+dx,y+dy); }).map(([name]) => name);
+  const target = targetAhead(state,starterSector,enemies);
   return 'Turn ' + state.turn + '. Open passages: ' +
-    (exits.join(', ') || 'none') + '. Health ' + health + '%, armour ' + armour + '%, bullets ' + bullets + '.';
+    (exits.join(', ') || 'none') + '. Health ' + health + '%, armour ' + armour + '%, bullets ' + bullets + '.' + (target ? ' Enemy ahead: ' + enemyKinds[target.kind].name + '.' : '');
 }
 function play(action: Action) {
-  const result = resolveAction(state, starterSector, action);
+  const result = resolveEncounterAction(state, starterSector, enemies, action);
   state = result.state;
   sector?.update(state);
   const description = (result.ok ? action.type === 'step' ? 'Moved ' + action.direction + '. ' :
