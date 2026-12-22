@@ -25,7 +25,7 @@ export function mountRoom(host: HTMLElement): void {
     map.repeat.set(x,y);
     return new T.MeshStandardMaterial({map, color:tint, roughness:0.92});
   }
-  const wall = surface('patches/aqcomp01.png', 2, 1);
+  const wall = surface('patches/aqconc01.png', 2, 1);
   const floor = surface('flats/floor4_8.png', 5, 8, 0xb9b9b9);
   const ceiling = surface('flats/ceil3_5.png', 5, 8, 0x999999);
   const tech = surface('patches/aqcomp01.png', 1, 1);
@@ -40,7 +40,7 @@ export function mountRoom(host: HTMLElement): void {
   box(10,.2,18,0,3.8,0,ceiling);
   for (const side of [-1,1]) {
     for (let z=-7;z<=7;z+=4) {
-      box(.3,3.7,4,side*5,1.85,z,wall);
+      box(.3,3.7,4,side*5,1.85,z,z === -3 || z === 5 ? tech : wall);
       box(.65,3.7,.45,side*4.75,1.85,z-1.8,metal);
       box(.08,.18,1.25,side*4.65,2.9,z,amber);
     }
