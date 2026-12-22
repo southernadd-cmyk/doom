@@ -182,3 +182,14 @@ nav[hidden] { display: none; }
   #choices button { padding: .15em .2em; font-size: clamp(.875rem, 3vw, 1.1rem); overflow-wrap: anywhere; }
   .large #choices button { font-size: clamp(1.125rem, 3.5vw, 1.5rem); }
 }
+
+/* Readable status fallback, with stable columns for changing values. */
+#values:not(.summary) { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+@media (max-width: 720px), (max-height: 330px), (forced-colors: active) {
+  #values.summary { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+:is(.large,.contrast) #values.summary { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); }
+.hud-value { display: flex; flex-direction: column; align-items: center; min-width: 0; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.hud-label { font-size: .75em; text-transform: uppercase; }
+.hud-value strong { font-size: 1.1em; }
+#hud { border-top: 1px solid #79654d; }
