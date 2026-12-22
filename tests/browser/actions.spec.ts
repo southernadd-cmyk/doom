@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('automatic scan, brake and forward movement do not spend ammunition', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('hell-descent:scanner:v1', JSON.stringify({speech:false})));
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1000));
   await page.goto('/');
@@ -16,10 +17,8 @@ test('automatic scan, brake and forward movement do not spend ammunition', async
   await page.keyboard.down('Enter');
   await page.keyboard.down('Enter');
   await page.keyboard.up('Enter');
-  await expect(page.locator('#hint')).toContainText(/Moved forward\..*Turn 1\./);
-  await page.clock.runFor(6000);
-  await expect(selected).toHaveText('Back');
-  await page.keyboard.press('Enter');
+  await expect(page.locator('#viewport')).toHaveAttribute('aria-label', /Turn 1\./);
+  await expect(page.locator('#choices')).toHaveClass('actions');
   await expect(selected).toHaveText('Forward');
   await page.clock.runFor(2000);
   await expect(selected).toHaveText('Back');
@@ -67,35 +66,35 @@ test('native keyboard navigation restores the invoking button', async ({page}) =
   await page.goto('/');
   await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', {name:'Forward'})).toBeFocused();
+  await page.getByRole('button', {name:'Inspect'}).focus();
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('button', {name:'Back'})).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', {name:'Forward'})).toBeFocused();
+  await expect(page.getByRole('button', {name:'Inspect'})).toBeFocused();
 });
 
 test('relative movement, rotation and inspection respect turn costs', async ({page}) => {
   await page.addInitScript(() => localStorage.setItem('hell-descent:scanner:v1', JSON.stringify({automatic:false,speech:false})));
   await page.goto('/');
   const click = (name: string) => page.getByRole('button', {name, exact:true}).click();
+  const room = page.locator('#viewport');
   await click('Forward');
-  await expect(page.locator('#hint')).toContainText(/Moved forward\..*Turn 1\./);
-  await click('Back');
+  await expect(room).toHaveAttribute('aria-label', /Turn 1\./);
   await click('Turn right');
-  await expect(page.locator('#hint')).toContainText('Turned right. Turn 1');
-  await click('Back');
+  await expect(room).toHaveAttribute('aria-label', /Turn 1\./);
   await click('Forward');
-  await expect(page.locator('#hint')).toContainText('Movement blocked. Turn 1');
-  await click('Back');
+  await expect(page.locator('#hint')).toContainText('Movement blocked.');
+  await expect(room).toHaveAttribute('aria-label', /Turn 1\./);
   await click('Turn left');
-  await expect(page.locator('#hint')).toContainText('Turned left. Turn 1');
+  await expect(room).toHaveAttribute('aria-label', /Turn 1\./);
   await click('Back');
-  await click('Back');
-  await expect(page.locator('#hint')).toContainText(/Moved back\..*Turn 2\./);
-  await click('Back');
+  await expect(room).toHaveAttribute('aria-label', /Turn 2\./);
   await click('Inspect');
   await expect(page.locator('#hint')).toContainText('Turn 2');
   await click('Back');
   await click('Wait');
-  await expect(page.locator('#hint')).toContainText(/Waited\..*Turn 3\./);
+  await expect(room).toHaveAttribute('aria-label', /Turn 3\./);
 });
 
  test('switch scan fires at the guard and spends exactly one bullet', async ({page}) => {
@@ -107,8 +106,8 @@ test('relative movement, rotation and inspection respect turn costs', async ({pa
   await expect(page.locator('.scanned')).toHaveText('Fire pistol');
   await page.keyboard.press('Enter');
   await expect(page.locator('#hint')).toContainText('Guard hit for');
-  await expect(page.locator('#hint')).toContainText('Turn 1');
-  await expect(page.locator('#hint')).toContainText('bullets 23');
+  await expect(page.locator('#viewport')).toHaveAttribute('aria-label', /Turn 1\./);
+  await expect(page.locator('#viewport')).toHaveAttribute('aria-label', /bullets 23/);
   await expect(page.locator('#values')).toContainText('Ammo 23');
   await expect(page.locator('#hud img[src$="sttnum3.png"]')).toHaveCount(1);
 });
@@ -126,23 +125,19 @@ test('relative movement, rotation and inspection respect turn costs', async ({pa
   for (; shots < 4;) {
     await click('Fire pistol');
     shots++;
-    await expect(hint).toContainText('bullets ' + (24-shots));
+    await expect(page.locator('#values')).toContainText('Ammo ' + (24-shots));
     defeated = (await hint.textContent())?.includes('Guard defeated.') ?? false;
-    await click('Back');
     if (defeated) break;
   }
   expect(defeated).toBe(true);
   await click('Turn left');
-  await click('Back');
   await click('Fire pistol');
   await expect(hint).toContainText('No enemy ahead.');
-  await expect(hint).toContainText('Turn ' + shots + '.');
-  await expect(hint).toContainText('bullets ' + (24-shots));
-  await click('Back');
+  await expect(page.locator('#viewport')).toHaveAttribute('aria-label', new RegExp('Turn ' + shots + '\\.'));
+  await expect(page.locator('#values')).toContainText('Ammo ' + (24-shots));
   await click('Turn right');
-  await click('Back');
   await click('Forward');
-  await expect(hint).toContainText('Moved forward.');
+  await expect(page.locator('#viewport')).toHaveAttribute('aria-label', new RegExp('Turn ' + (shots+1) + '\\.'));
 });
 
  test('pistol animation runs only for successful shots and respects reduced motion', async ({page}) => {
@@ -155,9 +150,8 @@ test('relative movement, rotation and inspection respect turn costs', async ({pa
   await expect(page.locator('.weapon')).toHaveAttribute('data-frame','1');
   await page.clock.runFor(250);
   await expect(page.locator('.weapon')).toHaveAttribute('data-frame','idle');
-  await click('Back');
   await page.emulateMedia({reducedMotion:'reduce'});
   await click('Fire pistol');
   await expect(page.locator('.weapon')).toHaveAttribute('data-frame','idle');
-  await expect(page.locator('#hint')).toContainText('bullets 22');
+  await expect(page.locator('#values')).toContainText('Ammo 22');
 });
