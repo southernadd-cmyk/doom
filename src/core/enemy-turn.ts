@@ -5,12 +5,12 @@ import type { RunState } from './run-state';
 
 const directions = [[0,-1],[1,0],[0,1],[-1,0]] as const;
 // Breadth-first search finds a shortest legal route, with stable cardinal tie breaks.
-function nextStep(grid: Grid, roster: readonly Enemy[], enemy: Enemy, player: {x:number;y:number}) {
+function nextStep(grid: Grid, roster: readonly Enemy[], enemy: Enemy, player: {x:number;y:number}, target = player, exact = false) {
   const queue = [{x:enemy.x,y:enemy.y,first:null as {x:number;y:number}|null}];
   const seen = new Set([enemy.x + ',' + enemy.y]);
   for (let i=0;i<queue.length;i++) {
     const node = queue[i];
-    if (Math.abs(node.x-player.x)+Math.abs(node.y-player.y) === 1) return node.first;
+    if (Math.abs(node.x-target.x)+Math.abs(node.y-target.y) === (exact ? 0 : 1)) return node.first;
     for (const [dx,dy] of directions) {
       const x=node.x+dx,y=node.y+dy,key=x+','+y;
       if (seen.has(key) || !isWalkable(grid,x,y) || enemyAt(roster,x,y) || (x===player.x && y===player.y)) continue;
@@ -31,7 +31,23 @@ export function resolveEnemyTurn(state: RunState, grid: Grid, enemies: readonly 
     const distance = (x: number, y: number) => Math.abs(x-player.x)+Math.abs(y-player.y);
     const name = enemyKinds[enemy.kind].name;
     const range = distance(enemy.x,enemy.y);
-    if (range > 8 || !hasLineOfSight(grid,enemy,player)) continue;
+    const visible = range <= 8 && hasLineOfSight(grid,enemy,player);
+    if (!visible) {
+      if (!enemy.lastSeen) continue;
+      const target = enemy.lastSeen;
+      const step = nextStep(grid,roster,enemy,player,target,true);
+      if (step) {
+        roster[i] = {...enemy,...step};
+        messages.push(name + ' searches.');
+      }
+      if ((step?.x ?? enemy.x) === target.x && (step?.y ?? enemy.y) === target.y) {
+        const rest = {...roster[i]};
+        delete rest.lastSeen;
+        roster[i] = rest;
+      }
+      continue;
+    }
+    roster[i] = {...enemy,lastSeen:{x:player.x,y:player.y}};
     // Guards fire from a distance; imps close in for stronger melee attacks.
     const ranged = enemy.kind === 'guard' && range > 1 && range <= 4;
     if (range === 1 || ranged) {
@@ -45,7 +61,7 @@ export function resolveEnemyTurn(state: RunState, grid: Grid, enemies: readonly 
     }
     const step = nextStep(grid,roster,enemy,player);
     if (step) {
-      roster[i] = {...enemy,...step};
+      roster[i] = {...roster[i],...step};
       messages.push(name + ' approaches.');
     }
   }
