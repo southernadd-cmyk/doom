@@ -44,11 +44,39 @@ export function mountSector(host: HTMLElement, grid: Grid, initial: RunState) {
     }
   }));
   scene.add(new T.HemisphereLight(0xc5d9df, 0x483b32, 1.5));
+  let frame = 0;
+  let initialized = false;
   function update(state: RunState) {
+    cancelAnimationFrame(frame);
     const pose = cameraPose(state.player);
-    camera.position.set(pose.x, 1.65, pose.z);
+    const end = new T.Vector3(pose.x, 1.65, pose.z);
+    const start = camera.position.clone();
+    const from = camera.quaternion.clone();
+    camera.position.copy(end);
     camera.lookAt(pose.targetX, 1.65, pose.targetZ);
-    draw();
+    const to = camera.quaternion.clone();
+    const reduced = () => document.documentElement.classList.contains('reduced')
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const moving = start.distanceToSquared(end) > 0.000001;
+    const turning = from.angleTo(to) > 0.0001;
+    if (!initialized || reduced() || (!moving && !turning)) {
+      initialized = true;
+      draw();
+      return;
+    }
+    camera.position.copy(start);
+    camera.quaternion.copy(from);
+    const began = performance.now();
+    const duration = moving ? 260 : 190;
+    function animate(now: number) {
+      const t = reduced() ? 1 : Math.min(1, Math.max(0, (now - began) / duration));
+      const eased = t * t * (3 - 2 * t);
+      camera.position.lerpVectors(start, end, eased);
+      camera.quaternion.slerpQuaternions(from, to, eased);
+      draw();
+      if (t < 1) frame = requestAnimationFrame(animate);
+    }
+    frame = requestAnimationFrame(animate);
   }
   host.append(renderer.domElement);
   const resize = () => {
