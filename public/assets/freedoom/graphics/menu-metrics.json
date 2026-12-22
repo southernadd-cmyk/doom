@@ -1,0 +1,102 @@
+{
+  "height": 15,
+  "spaceWidth": 7,
+  "overlap": 1,
+  "kerning": {
+    "T[0ACOSZacos]": -2,
+    "V[OC]": -2,
+    "Y[ASZacs]": -2,
+    "Y[CO0]": -1,
+    "P[Aa]": -3,
+    "P[7]": -2,
+    "P[Z]": -1,
+    "[0O][Aa]": -1,
+    "S[A]": -1,
+    "Sa": -2,
+    "Wa": -1,
+    "p[a]": -1,
+    "s[ao]": -1,
+    "ta": -2,
+    "v[oc]": -1,
+    "y[oacs]": -1,
+    "L[4Q]": -3,
+    "L[O0CTYtcq]": -2,
+    "L[oyVv]": -1,
+    "l[tTY]": -2,
+    "l[y]": -1,
+    "[0O][4TYy]": -2,
+    "[0O][1]": -1,
+    "Q[1TY]": -2,
+    "A[CGTYt]": -2,
+    "A[cgy]": -1,
+    "a[cTYt]": -2,
+    "a[vVy]": -1,
+    "B[0CGOQ]": -2,
+    "B[0cgq]": -2,
+    "C[0CGOQ]": -3,
+    "C[q]": -2,
+    "C[cgo]": -1,
+    "X[0CO]": -3,
+    "X[Qqco]": -2,
+    "8[0CO]": -3,
+    "8[GQcgqo]": -2,
+    "Z[0CO]": -2,
+    "Z[GQocgq]": -1,
+    "I[0COQcoq]": -1,
+    "K[0CO]": -4,
+    "K[GQ]": -3,
+    "K[cgo]": -2,
+    "K[Eq]": -1,
+    "P[0COQcoq]": -1,
+    "R[0COQcoq]": -1,
+    "[O0][2X8]": -3,
+    "[O0][9Kx]": -2,
+    "[O0][Iik]": -1,
+    "Q[28X]": -2,
+    "Q[9Iix]": -1,
+    "q[IXx]": -1,
+    "[O0][O0]": -1
+  },
+  "offsets": {
+    "m_skull1.png": [
+      0,
+      -1
+    ],
+    "m_skull2.png": [
+      0,
+      -1
+    ],
+    "m_thermo.png": [
+      -2,
+      -1
+    ],
+    "m_thermr.png": [
+      0,
+      0
+    ],
+    "m_thermm.png": [
+      0,
+      0
+    ],
+    "m_therml.png": [
+      -2,
+      0
+    ],
+    "pause.png": [
+      0,
+      0
+    ],
+    "m_lsleft.png": [
+      3,
+      11
+    ],
+    "m_lscntr.png": [
+      3,
+      11
+    ],
+    "m_lsrght.png": [
+      3,
+      11
+    ]
+  }
+}

@@ -43,3 +43,26 @@ The Freedoom licence and credits above apply.
 `face-offsets.json` in the same folder preserves the signed [left, top] offsets
 from [buildcfg.txt](https://github.com/freedoom/freedoom/blob/cf61a5218bc958417d9a73151a2af5d4073ee62d/buildcfg.txt).
 Subtract these values from the portrait anchor in native pixels before scaling.
+
+## DM01d — lettering and menu controls
+
+The following 140 PNGs are unmodified copies from [Freedoom graphics](https://github.com/freedoom/freedoom/tree/cf61a5218bc958417d9a73151a2af5d4073ee62d/graphics).
+Paths below are relative to both upstream `graphics/` and local
+`public/assets/freedoom/graphics/`. The existing Freedoom licence and credits apply.
+
+| Files | Count | Purpose |
+|---|---:|---|
+| stcfn033–096, stcfn121, stcfn123–125 | 68 | Complete small bitmap set listed in buildcfg.txt |
+| text/fontchars/font048–057, font065–090, font097–122 | 62 | Menu digits, uppercase and lowercase |
+| m_skull1, m_skull2 | 2 | Selection cursor |
+| m_therml, m_thermm, m_thermr, m_thermo | 4 | Slider pieces and knob |
+| m_lsleft, m_lscntr, m_lsrght | 3 | Save slot frame |
+| pause | 1 | Pause graphic |
+
+Freedoom builds menu labels from individual glyphs. Use the three-digit decimal
+character code in each filename. For the 15-pixel menu font, `menu-metrics.json`
+records the spacing and first-matching character pair rules from
+[textgen and config.py](https://github.com/freedoom/freedoom/tree/cf61a5218bc958417d9a73151a2af5d4073ee62d/graphics/text). Advance by glyph width minus
+overlap and apply the pair adjustment before placing the second character.
+The offsets are signed [left, top] values from buildcfg.txt for the ten controls.
+Keep accessible text labels and fall back to normal text for unsupported strings.
