@@ -8,7 +8,7 @@ const grid: Grid = Array.from({length: 5}, () => Array.from({length: 5}, () => '
 describe('enemy phase', () => {
   it('moves once toward the player without spending another turn', () => {
     const state = createRun(0);
-    const enemy = spawnEnemy('a','guard',3,1);
+    const enemy = spawnEnemy('a','imp',3,1);
     const phase = resolveEnemyTurn(state,grid,[enemy]);
     expect(phase.enemies[0].x).toBe(2);
     expect(phase.state.turn).toBe(state.turn);
@@ -22,6 +22,22 @@ describe('enemy phase', () => {
     const phase = resolveEnemyTurn(state,grid,[enemy,corpse]);
     expect(phase.state.player.health).toBe(95);
     expect(phase.enemies[1]).toEqual(corpse);
+  });
+  it('guards fire at visible distant players without moving', () => {
+    const state = createRun(0);
+    const guard = spawnEnemy('a','guard',4,1);
+    const phase = resolveEnemyTurn(state,grid,[guard]);
+    expect(phase.state.player.health).toBe(97);
+    expect(phase.enemies[0]).toEqual(guard);
+  });
+  it('walls prevent detection and ranged damage', () => {
+    const blocked: Grid = grid.map((row,y) => row.map((tile,x) => x === 2 && y === 1 ? 'wall' : tile));
+    const state = createRun(0);
+    const guard = spawnEnemy('a','guard',3,1);
+    const phase = resolveEnemyTurn(state,blocked,[guard]);
+    expect(phase.state).toEqual(state);
+    expect(phase.enemies[0]).toEqual(guard);
+    expect(phase.messages).toEqual([]);
   });
   it('does not overlap living enemies', () => {
     const state = createRun(0);
