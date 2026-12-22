@@ -39,9 +39,15 @@ describe('enemy phase', () => {
     expect(phase.enemies[0]).toEqual(guard);
     expect(phase.messages).toEqual([]);
   });
+  it('routes around a living enemy rather than getting stuck', () => {
+    const state = createRun(0);
+    const phase = resolveEnemyTurn(state,grid,[spawnEnemy('a','guard',2,1),spawnEnemy('b','imp',3,1)]);
+    expect(phase.enemies[1]).toMatchObject({x:3,y:0});
+    expect(phase.state.turn).toBe(state.turn);
+  });
   it('does not overlap living enemies', () => {
     const state = createRun(0);
     const phase = resolveEnemyTurn(state,grid,[spawnEnemy('a','guard',2,1),spawnEnemy('b','imp',3,1)]);
-    expect(phase.enemies[1].x).toBe(3);
+    expect(phase.enemies[1]).not.toMatchObject({x:2,y:1});
   });
 });
