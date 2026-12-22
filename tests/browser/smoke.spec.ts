@@ -10,8 +10,8 @@ test('the scene and status bar fill the screen without scrolling', async ({page}
   await expect(hud).toBeVisible();
   await expect(hud.locator('.face')).toHaveCount(3);
   await expect(hud.locator('.stfst00')).toHaveCSS('animation-name', 'centre');
-  await expect(page.getByRole('region', {name: 'Player status'}))
-    .toContainText('Ammo 24 · Health 100% · Armour 0%');
+  await expect(page.getByRole('region', {name: 'Player status'}).locator('.hud-value'))
+    .toHaveText(['Health 100%', 'Armour 0%', 'Ammo 24', 'Weapon Pistol']);
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
 
   await page.emulateMedia({reducedMotion: 'reduce'});
@@ -30,6 +30,6 @@ test('text values remain available without the status bar image', async ({page})
   await page.route('**/stbar.png', route => route.abort());
   await page.goto('/');
   await expect(page.locator('#hud')).toBeHidden();
-  await expect(page.locator('#values')).toHaveText('Ammo 24 · Health 100% · Armour 0%');
+  await expect(page.locator('#values .hud-value')).toHaveText(['Health 100%', 'Armour 0%', 'Ammo 24', 'Weapon Pistol']);
   await expect(page.locator('#values')).toHaveCSS('position', 'static');
 });
