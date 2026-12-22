@@ -1,6 +1,6 @@
 import { mountActions } from './actions';
 import { mountSector } from './render/sector';
-import { mountHud } from './render/hud';
+import { mountHud, updateStatusText } from './render/hud';
 import { createRun } from './core/run-state';
 import { resolveAction, relativeFacing, type Action } from './core/turn';
 import { starterSector } from './core/sector';
@@ -31,11 +31,18 @@ function summary() {
   return 'Turn ' + state.turn + '. Open passages: ' +
     (exits.join(', ') || 'none') + '. Health ' + health + '%, armour ' + armour + '%, bullets ' + bullets + '.' + (target ? ' Enemy ahead: ' + enemyKinds[target.kind].name + ', ' + (Math.abs(target.x-x)+Math.abs(target.y-y)) + ' tiles away, health ' + target.health + ' of ' + enemyKinds[target.kind].maxHealth + '.' : '');
 }
+const values = document.querySelector<HTMLElement>('#values')!;
+let updateHud: ((player: typeof state.player) => void) | undefined;
+function refreshHud() {
+  if (updateHud) updateHud(state.player);
+  else updateStatusText(values,state.player);
+}
 function play(action: Action) {
   if (action.type === 'fire') {
     const shot = attackAhead(state, starterSector, enemies);
     state = shot.state;
     enemies = shot.enemies;
+    refreshHud();
     sector?.update(state, enemies);
     const description = shot.ok
       ? enemyKinds[shot.target.kind].name + (shot.target.health === 0 ? ' defeated. ' : ' hit for ' + shot.damage + ' damage. ' + shot.target.health + ' health remaining. ')
@@ -45,6 +52,7 @@ function play(action: Action) {
   }
   const result = resolveEncounterAction(state, starterSector, enemies, action);
   state = result.state;
+  refreshHud();
   sector?.update(state, enemies);
   const description = (result.ok ? action.type === 'step' ? 'Moved ' + action.direction + '. ' :
     action.type === 'rotate' ? 'Turned ' + action.direction + '. ' :
@@ -55,4 +63,5 @@ function play(action: Action) {
 viewport.setAttribute('aria-label', summary());
 mountActions(play, summary);
 mountHud(document.querySelector<HTMLElement>('#hud')!, document.querySelector<HTMLElement>('#values')!, state.player)
+  .then(update => {updateHud = update; refreshHud();})
   .catch(() => console.warn('HUD graphics unavailable. Showing text values.'));

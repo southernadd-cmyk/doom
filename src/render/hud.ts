@@ -1,5 +1,9 @@
 const base = import.meta.env.BASE_URL + 'assets/freedoom/graphics/';
 
+export function updateStatusText(values: HTMLElement, player: { bullets: number; health: number; armour: number }) {
+  values.textContent = `Ammo ${player.bullets} · Health ${player.health}% · Armour ${player.armour}%`;
+}
+
 export async function mountHud(bar: HTMLElement, values: HTMLElement, player: { bullets: number; health: number; armour: number }) {
   const { bullets: ammo, health, armour } = player;
   values.textContent = `Ammo ${ammo} · Health ${health}% · Armour ${armour}%`;
@@ -23,11 +27,14 @@ export async function mountHud(bar: HTMLElement, values: HTMLElement, player: { 
     return img;
   }
 
+  const fields: {right:number; y:number; small:boolean; nodes:HTMLImageElement[]}[] = [];
   function number(value: number, right: number, y: number, small = false) {
+    const field = {right,y,small,nodes:[] as HTMLImageElement[]};
+    fields.push(field);
     const width = small ? 4 : 13;
     for (const digit of String(value).split('').reverse()) {
       right -= width;
-      sprite((small ? 'stysnum' : 'sttnum') + digit, right, y);
+      field.nodes.push(sprite((small ? 'stysnum' : 'sttnum') + digit, right, y));
     }
   }
 
@@ -56,4 +63,20 @@ export async function mountHud(bar: HTMLElement, values: HTMLElement, player: { 
   inventory.textContent = ` · Pistol equipped. Bullets ${ammo} of 200. Shells 0 of 50. Rockets 0 of 50. Cells 0 of 300. No keys.`;
   values.append(inventory);
   bar.hidden = false;
+  return (next: typeof player) => {
+    updateStatusText(values,next);
+    inventory.textContent = ` · Pistol equipped. Bullets ${next.bullets} of 200. Shells 0 of 50. Rockets 0 of 50. Cells 0 of 300. No keys.`;
+    values.append(inventory);
+    for (const [index,value] of [[0,next.bullets],[1,next.health],[2,next.armour],[3,next.bullets]]) {
+      const field = fields[index];
+      for (const node of field.nodes) node.remove();
+      field.nodes = [];
+      let right = field.right;
+      for (const digit of String(value).split('').reverse()) {
+        right -= field.small ? 4 : 13;
+        field.nodes.push(sprite((field.small ? 'stysnum' : 'sttnum') + digit,right,field.y));
+      }
+    }
+    void Promise.all(images.splice(0)).catch(() => {bar.hidden=true;values.classList.remove('summary');});
+  };
 }
