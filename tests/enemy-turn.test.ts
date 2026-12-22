@@ -28,7 +28,16 @@ describe('enemy phase', () => {
     const guard = spawnEnemy('a','guard',4,1);
     const phase = resolveEnemyTurn(state,grid,[guard]);
     expect(phase.state.player.health).toBe(97);
-    expect(phase.enemies[0]).toEqual(guard);
+    expect(phase.enemies[0]).toEqual({...guard,lastSeen:{x:1,y:1}});
+  });
+  it('searches a remembered location without seeing or damaging the player', () => {
+    const state = createRun(0);
+    const blocked: Grid = grid.map((row,y) => row.map((tile,x) => x === 2 && y === 1 ? 'wall' : tile));
+    const guard = {...spawnEnemy('a','guard',3,1),lastSeen:{x:3,y:2}};
+    const phase = resolveEnemyTurn(state,blocked,[guard]);
+    expect(phase.state).toEqual(state);
+    expect(phase.enemies[0]).toEqual({...spawnEnemy('a','guard',3,2)});
+    expect(phase.messages).toEqual(['Guard searches.']);
   });
   it('walls prevent detection and ranged damage', () => {
     const blocked: Grid = grid.map((row,y) => row.map((tile,x) => x === 2 && y === 1 ? 'wall' : tile));
