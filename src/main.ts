@@ -29,7 +29,7 @@ function summary() {
     .filter(([,offset]) => { const [dx,dy] = offsets[relativeFacing(facing,offset)]; return isWalkable(starterSector,x+dx,y+dy) && !enemyAt(enemies,x+dx,y+dy); }).map(([name]) => name);
   const target = targetAhead(state,starterSector,enemies);
   return 'Turn ' + state.turn + '. Open passages: ' +
-    (exits.join(', ') || 'none') + '. Health ' + health + '%, armour ' + armour + '%, bullets ' + bullets + '.' + (target ? ' Enemy ahead: ' + enemyKinds[target.kind].name + '.' : '');
+    (exits.join(', ') || 'none') + '. Health ' + health + '%, armour ' + armour + '%, bullets ' + bullets + '.' + (target ? ' Enemy ahead: ' + enemyKinds[target.kind].name + ', ' + (Math.abs(target.x-x)+Math.abs(target.y-y)) + ' tiles away, health ' + target.health + ' of ' + enemyKinds[target.kind].maxHealth + '.' : '');
 }
 function play(action: Action) {
   if (action.type === 'fire') {
@@ -38,7 +38,7 @@ function play(action: Action) {
     enemies = shot.enemies;
     sector?.update(state, enemies);
     const description = shot.ok
-      ? enemyKinds[shot.target.kind].name + (shot.target.health === 0 ? ' defeated. ' : ' hit for ' + shot.damage + ' damage. ')
+      ? enemyKinds[shot.target.kind].name + (shot.target.health === 0 ? ' defeated. ' : ' hit for ' + shot.damage + ' damage. ' + shot.target.health + ' health remaining. ')
       : shot.reason === 'no-target' ? 'No enemy ahead. ' : shot.reason === 'empty' ? 'Out of bullets. ' : 'Unable to fire. ';
     viewport.setAttribute('aria-label', summary());
     return description + summary();
