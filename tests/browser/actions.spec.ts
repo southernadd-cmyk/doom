@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('automatic scan, brake and blocked movement do not spend ammunition', async ({page}) => {
+test('automatic scan, brake and forward movement do not spend ammunition', async ({page}) => {
   await page.clock.install();
   await page.clock.pauseAt(new Date(Date.now() + 1000));
   await page.goto('/');
@@ -8,21 +8,21 @@ test('automatic scan, brake and blocked movement do not spend ammunition', async
   await page.keyboard.press('Enter');
   await expect(selected).toHaveCount(0);
   await page.clock.runFor(2000);
-  await expect(selected).toHaveText('North');
+  await expect(selected).toHaveText('Forward');
   await page.keyboard.press('Space');
   await page.clock.runFor(4000);
-  await expect(selected).toHaveText('North');
+  await expect(selected).toHaveText('Forward');
   await page.keyboard.press('Space');
   await page.keyboard.down('Enter');
   await page.keyboard.down('Enter');
   await page.keyboard.up('Enter');
-  await expect(page.locator('#hint')).toContainText('Movement blocked. Turn 0');
+  await expect(page.locator('#hint')).toContainText('Moved forward. Turn 1');
   await page.clock.runFor(6000);
   await expect(selected).toHaveText('Back');
   await page.keyboard.press('Enter');
-  await expect(selected).toHaveText('North');
+  await expect(selected).toHaveText('Forward');
   await page.clock.runFor(2000);
-  await expect(selected).toHaveText('East');
+  await expect(selected).toHaveText('Back');
   await expect(page.locator('#values')).toContainText('Ammo 24');
 });
 
@@ -54,13 +54,13 @@ test('switches alone reach manual mode, wrap through neutral and return', async 
   await expect(selected).toHaveCount(0);
   await page.clock.runFor(100);
   await page.keyboard.press('Space');
-  await expect(selected).toHaveText('North');
+  await expect(selected).toHaveText('Forward');
   await page.clock.runFor(6000);
-  await expect(selected).toHaveText('North');
+  await expect(selected).toHaveText('Forward');
   await page.keyboard.press('Enter');
   await page.clock.runFor(100);
   await page.keyboard.press('Enter');
-  await expect(selected).toHaveText('North');
+  await expect(selected).toHaveText('Forward');
 });
 
 test('native keyboard navigation restores the invoking button', async ({page}) => {
@@ -69,21 +69,30 @@ test('native keyboard navigation restores the invoking button', async ({page}) =
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', {name:'Back'})).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', {name:'North'})).toBeFocused();
+  await expect(page.getByRole('button', {name:'Forward'})).toBeFocused();
 });
 
-test('movement spends one turn while inspection and blocked movement are free', async ({page}) => {
+test('relative movement, rotation and inspection respect turn costs', async ({page}) => {
   await page.goto('/');
   const click = (name: string) => page.getByRole('button', {name, exact:true}).click();
-  await click('East');
-  await expect(page.locator('#hint')).toContainText('Moved east. Turn 1');
+  await click('Forward');
+  await expect(page.locator('#hint')).toContainText('Moved forward. Turn 1');
   await click('Back');
-  await click('Inspect');
-  await expect(page.locator('#hint')).toContainText('Turn 1');
+  await click('Turn right');
+  await expect(page.locator('#hint')).toContainText('Turned right. Turn 1');
   await click('Back');
-  await click('South');
+  await click('Forward');
   await expect(page.locator('#hint')).toContainText('Movement blocked. Turn 1');
   await click('Back');
+  await click('Turn left');
+  await expect(page.locator('#hint')).toContainText('Turned left. Turn 1');
+  await click('Back');
+  await click('Back');
+  await expect(page.locator('#hint')).toContainText('Moved back. Turn 2');
+  await click('Back');
+  await click('Inspect');
+  await expect(page.locator('#hint')).toContainText('Turn 2');
+  await click('Back');
   await click('Wait');
-  await expect(page.locator('#hint')).toContainText('Waited. Turn 2');
+  await expect(page.locator('#hint')).toContainText('Waited. Turn 3');
 });

@@ -12,7 +12,7 @@ async function start(page: Page, settings: Record<string, unknown>) {
 test('auto parking counts full loops, survives blur and consumes resume', async ({page}) => {
   await start(page, {interval: 1, parking: 'Auto', loops: 2, speech: false});
   await page.clock.runFor(9000);
-  await expect(page.locator('.scanned')).toHaveText('North');
+  await expect(page.locator('.scanned')).toHaveText('Forward');
   await page.clock.runFor(7000);
   await expect(page.locator('#hint')).toContainText('parked');
   await page.evaluate(() => {
@@ -23,7 +23,7 @@ test('auto parking counts full loops, survives blur and consumes resume', async 
   await page.keyboard.press('Enter');
   await expect(page.locator('.scanned')).toHaveCount(0);
   await page.clock.runFor(1000);
-  await expect(page.locator('.scanned')).toHaveText('North');
+  await expect(page.locator('.scanned')).toHaveText('Forward');
 });
 
 test('chosen parking follows narration, filtering covers release and panel changes', async ({page}) => {
@@ -40,7 +40,7 @@ test('chosen parking follows narration, filtering covers release and panel chang
   await expect(page.locator('#hint')).toContainText('parked');
   await page.clock.runFor(300);
   await page.keyboard.press('Enter');
-  await expect(page.locator('.scanned')).toHaveText('North');
+  await expect(page.locator('.scanned')).toHaveText('Forward');
 });
 
 test('settings survive reload and invalid values fall back independently', async ({page}) => {
@@ -76,17 +76,17 @@ test('speech completion, error and timeout each allow the full next interval', a
   await start(page, {wait:true, interval:1});
   await page.clock.runFor(3500);
   const selected = page.locator('.scanned');
-  await expect(selected).toHaveText('North');
+  await expect(selected).toHaveText('Forward');
   await page.evaluate(() => document.dispatchEvent(new Event('finish')));
   await page.clock.runFor(999);
-  await expect(selected).toHaveText('North');
+  await expect(selected).toHaveText('Forward');
   await page.clock.runFor(1);
-  await expect(selected).toHaveText('East');
+  await expect(selected).toHaveText('Back');
   await page.evaluate(() => document.dispatchEvent(new Event('fail')));
   await page.clock.runFor(1000);
-  await expect(selected).toHaveText('South');
+  await expect(selected).toHaveText('Turn left');
   await page.clock.runFor(8999);
-  await expect(selected).toHaveText('South');
+  await expect(selected).toHaveText('Turn left');
   await page.clock.runFor(1);
-  await expect(selected).toHaveText('West');
+  await expect(selected).toHaveText('Turn right');
 });

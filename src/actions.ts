@@ -5,10 +5,10 @@ const art = import.meta.env.BASE_URL + 'assets/freedoom/graphics/';
 import type { Action } from './core/turn';
 
 const choicesForPlay = [
-  ['North', { type: 'move', direction: 'north' }],
-  ['East', { type: 'move', direction: 'east' }],
-  ['South', { type: 'move', direction: 'south' }],
-  ['West', { type: 'move', direction: 'west' }],
+  ['Forward', { type: 'step', direction: 'forward' }],
+  ['Back', { type: 'step', direction: 'back' }],
+  ['Turn left', { type: 'rotate', direction: 'left' }],
+  ['Turn right', { type: 'rotate', direction: 'right' }],
   ['Inspect', { type: 'inspect' }],
   ['Wait', { type: 'wait' }],
 ] as const satisfies readonly (readonly [string, Action])[];
