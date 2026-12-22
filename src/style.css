@@ -122,3 +122,7 @@ button.scanned, button:focus-visible {
   .large #choices:not(.actions) button::before { display: none; }
 }
 #values { text-wrap: balance; }
+
+.weapon-flash { position:absolute; left:50%; bottom:35%; width:12%; max-height:18%; object-fit:contain; transform:translateX(-50%); image-rendering:pixelated; pointer-events:none; }
+.reduced .weapon-flash { display:none; }
+@media (prefers-reduced-motion: reduce) { .weapon-flash { display:none; } }
