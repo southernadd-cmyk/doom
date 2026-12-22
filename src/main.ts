@@ -1,3 +1,4 @@
+import { mountActions } from './actions';
 import { mountRoom } from './render/room';
 import { mountHud } from './render/hud';
 import './style.css';
@@ -6,6 +7,7 @@ const status = document.querySelector<HTMLElement>('#status')!;
 const viewport = document.querySelector<HTMLElement>('#viewport')!;
 try {
   mountRoom(viewport);
+  mountActions();
   status.textContent = 'Industrial sector preview. Gameplay is not yet available.';
 } catch {
   viewport.hidden = true;

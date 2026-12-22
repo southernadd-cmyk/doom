@@ -1,0 +1,73 @@
+import { test, expect } from '@playwright/test';
+
+test('automatic scan, brake and preview dismissal do not spend ammunition', async ({page}) => {
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  await page.goto('/');
+  const selected = page.locator('.scanned');
+  await page.keyboard.press('Enter');
+  await expect(selected).toHaveCount(0);
+  await page.clock.runFor(2000);
+  await expect(selected).toHaveText('Attack');
+  await page.keyboard.press('Space');
+  await page.clock.runFor(4000);
+  await expect(selected).toHaveText('Attack');
+  await page.keyboard.press('Space');
+  await page.keyboard.down('Enter');
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(page.locator('#hint')).toContainText('one bullet');
+  await page.clock.runFor(6000);
+  await expect(selected).toHaveText('Back');
+  await page.keyboard.press('Enter');
+  await expect(selected).toHaveText('Attack');
+  await page.clock.runFor(2000);
+  await expect(selected).toHaveText('Move');
+  await expect(page.locator('#values')).toContainText('Ammo 50');
+});
+
+test('switches alone reach manual mode, wrap through neutral and return', async ({page}) => {
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now() + 1000));
+  await page.goto('/');
+  const selected = page.locator('.scanned');
+  await page.clock.runFor(14000);
+  await expect(selected).toHaveText('Pause');
+  await page.keyboard.press('Enter');
+  await page.clock.runFor(4000);
+  await expect(selected).toHaveText('Manual scan');
+  await page.keyboard.press('Enter');
+  await expect(selected).toHaveText('Cancel');
+  await page.clock.runFor(100);
+  await page.keyboard.press('Enter');
+  await expect(selected).toHaveText('Manual scan');
+  await page.clock.runFor(100);
+  await page.keyboard.press('Enter');
+  await page.clock.runFor(6000);
+  await expect(selected).toHaveText('Cancel');
+  await page.keyboard.press('Space');
+  await expect(selected).toHaveText('Resume');
+  await page.clock.runFor(100);
+  await page.keyboard.press('Enter');
+  await expect(selected).toHaveText('Pause');
+  await page.keyboard.press('Space');
+  await expect(selected).toHaveCount(0);
+  await page.clock.runFor(100);
+  await page.keyboard.press('Space');
+  await expect(selected).toHaveText('Attack');
+  await page.clock.runFor(6000);
+  await expect(selected).toHaveText('Attack');
+  await page.keyboard.press('Enter');
+  await page.clock.runFor(100);
+  await page.keyboard.press('Enter');
+  await expect(selected).toHaveText('Attack');
+});
+
+test('native keyboard navigation restores the invoking button', async ({page}) => {
+  await page.goto('/');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', {name:'Back'})).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', {name:'Attack'})).toBeFocused();
+});
