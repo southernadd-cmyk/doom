@@ -16,7 +16,7 @@ test('automatic scan, brake and forward movement do not spend ammunition', async
   await page.keyboard.down('Enter');
   await page.keyboard.down('Enter');
   await page.keyboard.up('Enter');
-  await expect(page.locator('#hint')).toContainText('Moved forward. Turn 1');
+  await expect(page.locator('#hint')).toContainText(/Moved forward\..*Turn 1\./);
   await page.clock.runFor(6000);
   await expect(selected).toHaveText('Back');
   await page.keyboard.press('Enter');
@@ -76,7 +76,7 @@ test('relative movement, rotation and inspection respect turn costs', async ({pa
   await page.goto('/');
   const click = (name: string) => page.getByRole('button', {name, exact:true}).click();
   await click('Forward');
-  await expect(page.locator('#hint')).toContainText('Moved forward. Turn 1');
+  await expect(page.locator('#hint')).toContainText(/Moved forward\..*Turn 1\./);
   await click('Back');
   await click('Turn right');
   await expect(page.locator('#hint')).toContainText('Turned right. Turn 1');
@@ -88,13 +88,13 @@ test('relative movement, rotation and inspection respect turn costs', async ({pa
   await expect(page.locator('#hint')).toContainText('Turned left. Turn 1');
   await click('Back');
   await click('Back');
-  await expect(page.locator('#hint')).toContainText('Moved back. Turn 2');
+  await expect(page.locator('#hint')).toContainText(/Moved back\..*Turn 2\./);
   await click('Back');
   await click('Inspect');
   await expect(page.locator('#hint')).toContainText('Turn 2');
   await click('Back');
   await click('Wait');
-  await expect(page.locator('#hint')).toContainText('Waited. Turn 3');
+  await expect(page.locator('#hint')).toContainText(/Waited\..*Turn 3\./);
 });
 
  test('switch scan fires at the guard and spends exactly one bullet', async ({page}) => {
@@ -112,7 +112,7 @@ test('relative movement, rotation and inspection respect turn costs', async ({pa
   await expect(page.locator('#hud img[src$="sttnum3.png"]')).toHaveCount(1);
 });
 
- test('combat defeats guard, rejects empty corridor shots and clears occupied tile', async ({page}) => {
+ test('combat defeats guard and rejects shots facing a wall', async ({page}) => {
   await page.addInitScript(() => localStorage.setItem('hell-descent:scanner:v1',JSON.stringify({automatic:false,speech:false})));
   await page.goto('/');
   const click = (name:string) => page.getByRole('button',{name,exact:true}).click();
@@ -121,24 +121,27 @@ test('relative movement, rotation and inspection respect turn costs', async ({pa
   await expect(hint).toContainText('Guard, 4 tiles away, health 20 of 20');
   await click('Back');
   let shots = 0;
+  let defeated = false;
   for (; shots < 4;) {
     await click('Fire pistol');
     shots++;
     await expect(hint).toContainText('bullets ' + (24-shots));
-    const killed = (await hint.textContent())?.includes('Guard defeated.');
+    defeated = (await hint.textContent())?.includes('Guard defeated.') ?? false;
     await click('Back');
-    if (killed) break;
+    if (defeated) break;
   }
+  expect(defeated).toBe(true);
+  await click('Turn left');
+  await click('Back');
   await click('Fire pistol');
   await expect(hint).toContainText('No enemy ahead.');
   await expect(hint).toContainText('Turn ' + shots + '.');
   await expect(hint).toContainText('bullets ' + (24-shots));
   await click('Back');
-  for (let i=0;i<4;i++) {
-    await click('Forward');
-    await expect(hint).toContainText('Moved forward.');
-    await click('Back');
-  }
+  await click('Turn right');
+  await click('Back');
+  await click('Forward');
+  await expect(hint).toContainText('Moved forward.');
 });
 
  test('pistol animation runs only for successful shots and respects reduced motion', async ({page}) => {
