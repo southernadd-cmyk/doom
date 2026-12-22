@@ -41,7 +41,8 @@ export function resolveEnemyTurn(state: RunState, grid: Grid, enemies: readonly 
         messages.push(name + ' searches.');
       }
       if ((step?.x ?? enemy.x) === target.x && (step?.y ?? enemy.y) === target.y) {
-        const {lastSeen: _lastSeen, ...rest} = roster[i];
+        const rest = {...roster[i]};
+        delete rest.lastSeen;
         roster[i] = rest;
       }
       continue;
