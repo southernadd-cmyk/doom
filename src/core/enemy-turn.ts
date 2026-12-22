@@ -1,5 +1,6 @@
 import { enemyAt, isAlive, enemyKinds, type Enemy } from './enemies';
 import { isWalkable, type Grid } from './grid';
+import { hasLineOfSight } from './visibility';
 import type { RunState } from './run-state';
 
 const directions = [[0,-1],[1,0],[0,1],[-1,0]] as const;
@@ -13,12 +14,16 @@ export function resolveEnemyTurn(state: RunState, grid: Grid, enemies: readonly 
     const player = current.player;
     const distance = (x: number, y: number) => Math.abs(x-player.x)+Math.abs(y-player.y);
     const name = enemyKinds[enemy.kind].name;
-    if (distance(enemy.x,enemy.y) === 1) {
-      const damage = enemy.kind === 'guard' ? 5 : 8;
+    const range = distance(enemy.x,enemy.y);
+    if (range > 8 || !hasLineOfSight(grid,enemy,player)) continue;
+    // Guards fire from a distance; imps close in for stronger melee attacks.
+    const ranged = enemy.kind === 'guard' && range > 1 && range <= 4;
+    if (range === 1 || ranged) {
+      const damage = ranged ? 3 : enemy.kind === 'guard' ? 5 : 8;
       const absorbed = Math.min(player.armour, Math.floor(damage / 2));
       const health = Math.max(0, player.health - damage + absorbed);
       current = {...current, player: {...player, health, armour: player.armour-absorbed}};
-      messages.push(name + ' attacks for ' + (player.health-health) + ' health damage.');
+      messages.push(name + (ranged ? ' fires for ' : ' attacks for ') + (player.health-health) + ' health damage.');
       if (health === 0) messages.push('You died.');
       continue;
     }
