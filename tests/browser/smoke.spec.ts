@@ -33,3 +33,20 @@ test('text values remain available without the status bar image', async ({page})
   await expect(page.locator('#values .hud-value')).toHaveText(['Health 100%', 'Armour 0%', 'Ammo 24', 'Weapon Pistol']);
   await expect(page.locator('#values')).toHaveCSS('position', 'static');
 });
+
+test('inspection expands reading space without resizing the scene', async ({page}) => {
+  await page.setViewportSize({width: 844, height: 390});
+  await page.goto('/');
+  const viewport = page.locator('#viewport');
+  const hint = page.locator('#hint');
+  const sceneBefore = await viewport.boundingBox();
+  const hintBefore = await hint.boundingBox();
+  await page.getByRole('button', {name: 'Inspect', exact: true}).click();
+  await expect(page.locator('#choices')).toHaveClass('detail');
+  await expect(hint).toContainText('Open passages');
+  expect(await viewport.boundingBox()).toEqual(sceneBefore);
+  expect((await hint.boundingBox())!.height).toBeGreaterThan(hintBefore!.height);
+  await page.getByRole('button', {name: 'Back', exact: true}).click();
+  await expect(page.locator('#choices')).toHaveClass('actions');
+  expect(await viewport.boundingBox()).toEqual(sceneBefore);
+});
