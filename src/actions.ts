@@ -2,15 +2,16 @@ import { Voices } from './voices';
 import { options, preferences, save, SwitchFilter } from "./scanner";
 const art = import.meta.env.BASE_URL + 'assets/freedoom/graphics/';
 
-// The showcase describes choices without committing turns or changing HUD values.
-const previews = [
-  ['Attack', 'The guard is in sight. A pistol shot would use one bullet.'],
-  ['Move', 'Advance towards the door or move left towards the ammunition.'],
-  ['Use', 'The sealed door is out of reach. Move closer first.'],
-  ['Gear', 'Pistol equipped. 50 bullets, no armour and no keys.'],
-  ['Inspect', 'Guard ahead. Barrel on the left. Medical kit on the right.'],
-  ['Wait', 'Stay in place and give the guard a turn.'],
-] as const;
+import type { Action } from './core/turn';
+
+const choicesForPlay = [
+  ['North', { type: 'move', direction: 'north' }],
+  ['East', { type: 'move', direction: 'east' }],
+  ['South', { type: 'move', direction: 'south' }],
+  ['West', { type: 'move', direction: 'west' }],
+  ['Inspect', { type: 'inspect' }],
+  ['Wait', { type: 'wait' }],
+] as const satisfies readonly (readonly [string, Action])[];
 
 async function decorateHeading(heading: HTMLElement) {
   const glyphs = Array.from(heading.innerText.toUpperCase(), char => {
@@ -25,7 +26,7 @@ async function decorateHeading(heading: HTMLElement) {
   heading.replaceChildren(...glyphs);
 }
 
-export function mountActions() {
+export function mountActions(play: (action: Action) => string, summary: () => string) {
   const header = document.querySelector('header')!;
   const nav = document.querySelector('nav')!;
   const choices = document.querySelector<HTMLElement>('#choices')!;
@@ -123,7 +124,7 @@ export function mountActions() {
       : brake ? 'Scan stopped · Space resume · Enter select'
       : settings.brake ? 'Enter select · Space stop scan' : 'Enter select';
     const title = panel === 'speech' ? (canSpeak ? voices.label : 'Speech unavailable')
-      : panel === 'display' ? 'Display' : panel === 'pause' ? 'Paused' : panel === 'settings' ? 'Scan settings' : 'Preview';
+      : panel === 'display' ? 'Display' : panel === 'pause' ? 'Paused' : panel === 'settings' ? 'Scan settings' : 'Explore';
     hint.textContent = panel === 'detail' ? detail : title + ' · ' + keys;
   }
 
@@ -160,7 +161,7 @@ export function mountActions() {
       'Back', settings.speech ? 'Mute speech' : 'Enable speech', 'Previous voice', 'Next voice',
       'Speed ' + settings.rate + '×', 'Pitch ' + settings.pitch, 'Volume ' + settings.volume + '%', 'Test voice',
     ] : ['Back'];
-    if (panel === 'actions') return [...previews.map(([name]) => name), 'Pause'];
+    if (panel === 'actions') return [...choicesForPlay.map(([name]) => name), 'Pause'];
     if (panel === 'confirm') return ['Cancel'];
     if (panel === 'detail') return ['Back'];
     if (panel === 'settings') return ['Back', ...controls.map(([key, label, unit]) => {
@@ -218,11 +219,11 @@ export function mountActions() {
       render(1);
     } else if (panel === 'actions') {
       previous = index;
-      if (index === previews.length) {
+      if (index === choicesForPlay.length) {
         panel = 'pause';
         render();
       } else {
-        describe(previews[index][1], 'actions', index);
+        describe(play(choicesForPlay[index][1]), 'actions', index);
       }
     } else if (panel === 'detail') {
       panel = returnTo;
@@ -241,7 +242,7 @@ export function mountActions() {
         panel = 'pause';
         render(3);
       } else if (index === 7) {
-        describe('Industrial sector. Reach the sealed door.', 'speech', index, true);
+        describe('Industrial sector. Explore the corridors.', 'speech', index, true);
       } else {
         if (index === 1) cycle('speech');
         else if (index === 2 || index === 3) voices.step(index === 2 ? -1 : 1);
