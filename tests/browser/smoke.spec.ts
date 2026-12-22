@@ -16,7 +16,7 @@ test('the scene and status bar fill the screen without scrolling', async ({page}
 
   await page.emulateMedia({reducedMotion: 'reduce'});
   await expect(hud.locator('.stfst00')).toHaveCSS('animation-name', 'none');
-  for (const [width, height] of [[1366, 768], [360, 640], [844, 390]]) {
+  for (const [width, height] of [[1366, 768], [1756, 781], [360, 640], [844, 390]]) {
     await page.setViewportSize({width, height});
     await expect.poll(() => page.evaluate(() => [
       document.documentElement.scrollWidth, document.documentElement.scrollHeight,
@@ -40,12 +40,12 @@ test('inspection expands reading space without resizing the scene', async ({page
   const viewport = page.locator('#viewport');
   const hint = page.locator('#hint');
   const sceneBefore = await viewport.boundingBox();
-  const hintBefore = await hint.boundingBox();
+  await expect(hint).toBeHidden();
   await page.getByRole('button', {name: 'Inspect', exact: true}).click();
   await expect(page.locator('#choices')).toHaveClass('detail');
   await expect(hint).toContainText('Open passages');
   expect(await viewport.boundingBox()).toEqual(sceneBefore);
-  expect((await hint.boundingBox())!.height).toBeGreaterThan(hintBefore!.height);
+  expect((await hint.boundingBox())!.height).toBeGreaterThan(0);
   await page.getByRole('button', {name: 'Back', exact: true}).click();
   await expect(page.locator('#choices')).toHaveClass('actions');
   expect(await viewport.boundingBox()).toEqual(sceneBefore);
