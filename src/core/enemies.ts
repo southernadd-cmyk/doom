@@ -12,6 +12,7 @@ export interface Enemy {
   readonly x: number;
   readonly y: number;
   readonly health: number;
+  readonly lastSeen?: {readonly x:number; readonly y:number};
 }
 export function spawnEnemy(id: string, kind: EnemyKind, x: number, y: number): Enemy {
   if (!id.trim() || !Number.isInteger(x) || !Number.isInteger(y)) throw new RangeError('Invalid enemy');
