@@ -1,7 +1,7 @@
 const base = import.meta.env.BASE_URL + 'assets/freedoom/graphics/';
 
-export async function mountHud(bar: HTMLElement, values: HTMLElement) {
-  const ammo = 50, health = 100, armour = 0;
+export async function mountHud(bar: HTMLElement, values: HTMLElement, player: { bullets: number; health: number; armour: number }) {
+  const { bullets: ammo, health, armour } = player;
   values.textContent = `Ammo ${ammo} · Health ${health}% · Armour ${armour}%`;
   const response = await fetch(base + 'face-offsets.json');
   if (!response.ok) throw new Error('Missing portrait offsets');

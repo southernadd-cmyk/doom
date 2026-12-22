@@ -4,14 +4,14 @@ import AxeBuilder from '@axe-core/playwright';
 test('the scene and status bar fill the screen without scrolling', async ({page}) => {
   await page.goto('/');
   await expect(page.getByRole('heading', {name: 'Hell Descent'})).toBeAttached();
-  await expect(page.getByRole('img', {name: /industrial corridor/})).toBeVisible();
+  await expect(page.getByRole('img', {name: /Turn 0.*Facing east/})).toBeVisible();
   await expect(page.locator('#viewport canvas')).toBeVisible();
   const hud = page.locator('#hud');
   await expect(hud).toBeVisible();
   await expect(hud.locator('.face')).toHaveCount(3);
   await expect(hud.locator('.stfst00')).toHaveCSS('animation-name', 'centre');
-  await expect(page.getByRole('region', {name: 'Player status preview'}))
-    .toContainText('Ammo 50 · Health 100% · Armour 0%');
+  await expect(page.getByRole('region', {name: 'Player status'}))
+    .toContainText('Ammo 24 · Health 100% · Armour 0%');
   expect((await new AxeBuilder({page}).analyze()).violations).toEqual([]);
 
   await page.emulateMedia({reducedMotion: 'reduce'});
@@ -30,6 +30,6 @@ test('text values remain available without the status bar image', async ({page})
   await page.route('**/stbar.png', route => route.abort());
   await page.goto('/');
   await expect(page.locator('#hud')).toBeHidden();
-  await expect(page.locator('#values')).toHaveText('Ammo 50 · Health 100% · Armour 0%');
+  await expect(page.locator('#values')).toHaveText('Ammo 24 · Health 100% · Armour 0%');
   await expect(page.locator('#values')).toHaveCSS('position', 'static');
 });

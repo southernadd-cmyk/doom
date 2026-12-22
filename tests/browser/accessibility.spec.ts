@@ -56,7 +56,7 @@ test('saved voice survives reordering, temporary absence and late loading', asyn
   await expect(body).toHaveAttribute('data-spoken', 'Edith/1.25/1.25/0.25');
   await press(page, 'Back');
   await press(page, 'Resume');
-  await press(page, 'Attack');
+  await press(page, 'North');
   await expect(body).toHaveAttribute('data-spoken', 'Edith/1.25/1.25/0.25');
 });
 
