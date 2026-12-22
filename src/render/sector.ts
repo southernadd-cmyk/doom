@@ -45,8 +45,23 @@ export function mountSector(host: HTMLElement, grid: Grid, initial: RunState, en
     }
   }));
   scene.add(new T.HemisphereLight(0xc5d9df, 0x483b32, 1.5));
+  const textures = new Map<string,T.Texture>();
+  function enemyTexture(name: string) {
+    let texture = textures.get(name);
+    if (!texture) {
+      texture = loader.load(import.meta.env.BASE_URL + 'assets/freedoom/sprites/' + name + '.png',draw);
+      texture.colorSpace = T.SRGBColorSpace;
+      texture.magFilter = T.NearestFilter;
+      texture.minFilter = T.NearestFilter;
+      textures.set(name,texture);
+    }
+    return texture;
+  }
+  const previousHealth = new Map(enemies.map(enemy => [enemy.id,enemy.health]));
+  const effects = new Map<string,number>();
   const enemySprites = new Map<string, T.Sprite>();
   for (const enemy of enemies) {
+    for (const name of enemy.kind === 'guard' ? ['possh0','possi0','possl0'] : ['trooi0','trooj0','troom0']) enemyTexture(name);
     const file = enemy.kind === 'guard' ? 'possa1.png' : 'trooa1.png';
     const map = loader.load(import.meta.env.BASE_URL + 'assets/freedoom/sprites/' + file, texture => {
       const image = texture.image as HTMLImageElement;
@@ -70,7 +85,31 @@ export function mountSector(host: HTMLElement, grid: Grid, initial: RunState, en
     for (const enemy of roster) {
       const sprite = enemySprites.get(enemy.id);
       if (sprite) {
-        sprite.visible = isAlive(enemy);
+        const previous = previousHealth.get(enemy.id) ?? enemy.health;
+        previousHealth.set(enemy.id,enemy.health);
+        const guard = enemy.kind === 'guard';
+        const reduced = document.documentElement.classList.contains('reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const setFrame = (name: string, height: number) => {
+          const map = enemyTexture(name);
+          sprite.material.map = map;
+          const image = map.image as HTMLImageElement | undefined;
+          sprite.scale.set(image?.height ? height * image.width / image.height : 1.4,height,1);
+          draw();
+        };
+        if (previous > enemy.health) {
+          clearTimeout(effects.get(enemy.id));
+          if (!isAlive(enemy)) {
+            setFrame(guard ? 'possl0' : 'troom0',0.45);
+            if (!reduced) {
+              setFrame(guard ? 'possi0' : 'trooj0',1.5);
+              effects.set(enemy.id,window.setTimeout(() => setFrame(guard ? 'possl0' : 'troom0',0.45),150));
+            }
+          } else if (!reduced) {
+            setFrame(guard ? 'possh0' : 'trooi0',2.1);
+            effects.set(enemy.id,window.setTimeout(() => setFrame(guard ? 'possa1' : 'trooa1',2.1),120));
+          }
+        }
+        sprite.visible = true;
         sprite.position.set(enemy.x * TILE_SIZE, 0.02, enemy.y * TILE_SIZE);
       }
     }
