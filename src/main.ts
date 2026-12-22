@@ -55,6 +55,7 @@ function play(action: Action) {
   }
   const result = resolveEncounterAction(state, starterSector, enemies, action);
   state = result.state;
+  if (result.ok && action.type === 'step') weapon.step();
   refreshHud();
   sector?.update(state, enemies);
   const description = (result.ok ? action.type === 'step' ? 'Moved ' + action.direction + '. ' :
