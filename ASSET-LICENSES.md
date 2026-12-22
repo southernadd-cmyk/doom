@@ -23,3 +23,23 @@ Freedoom licence and credits must accompany distribution. See public/assets/free
 - public/assets/freedoom/sprites/media0.png — upstream sprites/media0.png, revision cf61a5218bc958417d9a73151a2af5d4073ee62d, unmodified.
 - public/assets/freedoom/sprites/clipa0.png — upstream sprites/clipa0.png, revision cf61a5218bc958417d9a73151a2af5d4073ee62d, unmodified.
 - public/assets/freedoom/sprites/pisga0.png — upstream sprites/pisga0.png, revision cf61a5218bc958417d9a73151a2af5d4073ee62d, unmodified.
+
+## DM01c — status bar and portrait
+
+All 93 PNGs in `public/assets/freedoom/graphics/` are unmodified copies from
+[graphics at cf61a521](https://github.com/freedoom/freedoom/tree/cf61a5218bc958417d9a73151a2af5d4073ee62d/graphics).
+The Freedoom licence and credits above apply.
+
+| Files (lowercase, .png) | Count | Purpose |
+|---|---:|---|
+| stbar, starms | 2 | Status bar and weapon panel |
+| sttnum0–9, sttminus, sttprcnt | 12 | Large values and symbols |
+| stgnum0–9, stysnum0–9 | 20 | Small weapon and ammunition digits |
+| stkeys0–8 | 9 | Individual and combined key icons |
+| stfb0–3, stpb0–3 | 8 | Player backgrounds |
+| stfst, stftl, stftr, stfouch, stfevl, stfkill | 40 | Eight expressions for each of five health bands |
+| stfgod0, stfdead0 | 2 | Invulnerability and death |
+
+`face-offsets.json` in the same folder preserves the signed [left, top] offsets
+from [buildcfg.txt](https://github.com/freedoom/freedoom/blob/cf61a5218bc958417d9a73151a2af5d4073ee62d/buildcfg.txt).
+Subtract these values from the portrait anchor in native pixels before scaling.
