@@ -285,3 +285,10 @@ nav { grid-template-rows: 1.5rem auto; }
 #choices { grid-row: 2; }
 .large nav { grid-template-rows: minmax(2rem, auto) auto; }
 nav:has(#choices.detail) #hint { min-height: 3rem; }
+
+/* DM06h: no reserved status row; feedback floats above the controls. */
+nav, .large nav { grid-template-rows: auto; }
+#choices { grid-row: 1; }
+nav #hint { position: absolute; bottom: 100%; left: 0; right: 0; z-index: 2; max-height: 45dvh; overflow: auto; }
+nav #hint[hidden] { display: none; }
+nav:has(#choices.actions) #hint { left: 10%; right: 10%; padding: .3em .6em; background: #171411ed; pointer-events: none; }
