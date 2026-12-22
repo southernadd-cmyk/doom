@@ -1,0 +1,220 @@
+import { Voices } from '../voices';
+import { options, preferences, save, SwitchFilter } from '../scanner';
+
+export interface Item { readonly label: string; readonly spoken?: string; readonly run: () => void }
+export interface Panel {
+  /** Used as a CSS class and to keep the scan position when a panel redraws itself. */
+  readonly id: string;
+  readonly title: string;
+  /** Reading text. Shown above the choices and spoken when the panel opens. */
+  readonly text?: string;
+  readonly items: readonly Item[];
+  /** Where to put the highlight. Defaults to neutral, so a press during a change does nothing. */
+  readonly at?: number;
+  /** Extra words spoken before the highlighted label. */
+  readonly say?: string;
+  /** Hold the scan until this has been spoken. */
+  readonly important?: boolean;
+}
+export type Settings = ReturnType<typeof preferences>;
+
+/** One- and two-switch scanning, speech and settings. Knows nothing about the game itself. */
+export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (on: boolean) => void; input: () => void }) {
+  const choices = document.querySelector<HTMLElement>('#choices')!;
+  const hint = document.querySelector<HTMLElement>('#hint')!;
+  const announcement = document.querySelector<HTMLElement>('#announcement')!;
+  const main = document.querySelector<HTMLElement>('main')!;
+  const settings = preferences(), filter = new SwitchFilter(), voices = new Voices();
+  const canSpeak = !!window.speechSynthesis && !!window.SpeechSynthesisUtterance;
+  let brake = false, parked = false, native = false, blurred = false, waiting = false;
+  let loops = 0, active = -1, generation = 0;
+  let timer: number | undefined, recovery: number | undefined;
+  let panel: Panel = { id: 'empty', title: '', items: [] };
+  let buttons: HTMLButtonElement[] = [];
+
+  function applyDisplay() {
+    const root = document.documentElement;
+    root.classList.toggle('large', settings.largeText);
+    root.classList.toggle('contrast', settings.highContrast);
+    root.classList.toggle('reduced', settings.reducedMotion);
+    root.style.setProperty('--highlight', settings.highlight);
+    hooks.settings(settings);
+  }
+  const single = () => panel.items.length === 1;
+  function schedule() {
+    clearTimeout(timer);
+    if (single() || panel.id === 'confirm' || !settings.automatic || brake || parked || native || document.hidden || blurred || waiting) return;
+    timer = window.setTimeout(next, settings.interval * 1000);
+  }
+  function announce(text: string, important = false, test = false) {
+    const token = ++generation;
+    clearTimeout(recovery);
+    waiting = false;
+    hooks.speaking(false);
+    const speak = canSpeak && (test || (settings.speech && !native));
+    announcement.textContent = speak ? '' : text;
+    if (canSpeak) speechSynthesis.cancel();
+    if (!speak || !text) return;
+    const utterance = new SpeechSynthesisUtterance(text), voice = voices.current;
+    utterance.rate = settings.rate;
+    utterance.pitch = settings.pitch;
+    utterance.volume = settings.volume / 100;
+    utterance.lang = voice?.lang ?? 'en';
+    if (voice) utterance.voice = voice;
+    const hold = (settings.wait || important) && !single();
+    waiting = hold;
+    const finish = () => {
+      if (token !== generation) return;
+      clearTimeout(recovery);
+      hooks.speaking(false);
+      if (!waiting) return;
+      waiting = false;
+      schedule();
+    };
+    utterance.onstart = () => { if (token === generation) hooks.speaking(true); };
+    utterance.onend = finish;
+    utterance.onerror = () => { if (token === generation) announcement.textContent = text; finish(); };
+    // Some browsers never report the end of speech, so scanning always recovers.
+    if (hold) recovery = window.setTimeout(finish, Math.min(20000, 3000 + text.length * 80 / settings.rate));
+    try { speechSynthesis.speak(utterance); }
+    catch { announcement.textContent = text; finish(); }
+  }
+  const keys = () => native ? 'Tab to move · Enter to select' : parked ? 'Scan parked · Enter to resume'
+    : !settings.automatic ? 'Space next · Enter select' : brake ? 'Scan stopped · Space resume · Enter select'
+    : settings.brake ? 'Enter select · Space stop scan' : 'Enter select';
+  function instructions() {
+    const playing = panel.id === 'actions';
+    const note = parked ? 'Scan parked · Enter to resume' : brake && playing ? 'Scan stopped · Space to resume' : '';
+    hint.textContent = panel.text ? panel.text + (note ? '\n' + note : '') : playing ? note : panel.title + ' · ' + keys();
+    hint.hidden = !hint.textContent;
+  }
+  function highlight(index: number, spoken?: string, important = false) {
+    active = index;
+    buttons.forEach((button, i) => button.classList.toggle('scanned', i === active && !parked && !native));
+    instructions();
+    const label = panel.items[active]?.spoken ?? panel.items[active]?.label ?? '';
+    announce(parked ? 'Scan parked. Enter to resume.' : spoken ?? label, important);
+    schedule();
+  }
+  function next() {
+    if (active + 1 < buttons.length) return highlight(active + 1);
+    if (settings.automatic && settings.parking === 'Auto' && ++loops >= settings.loops) parked = true;
+    highlight(-1);
+  }
+  function show(to: Panel) {
+    const same = to.id === panel.id && to.items.length === panel.items.length;
+    panel = to;
+    loops = 0;
+    main.dataset.panel = to.id;
+    choices.className = to.id + (to.text ? ' reading' : '');
+    if (same) {
+      // Keep the same buttons, so native focus and the layout both hold still.
+      buttons.forEach((button, i) => { button.textContent = to.items[i].label; });
+    } else {
+      buttons = to.items.map((item, i) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = item.label;
+        button.onclick = () => { hooks.input(); choose(i); };
+        return button;
+      });
+      choices.replaceChildren(...buttons);
+    }
+    hint.scrollTop = 0;
+    const at = single() ? 0 : to.at ?? -1;
+    const words = [to.say, to.text, at >= 0 ? to.items[at]?.spoken ?? to.items[at]?.label : to.text || to.say ? '' : to.title].filter(Boolean).join(' ');
+    if (native) buttons[Math.max(0, at)]?.focus();
+    highlight(at, words, !!(to.important || to.text));
+  }
+  function choose(index: number) {
+    if (index < 0 || !panel.items[index]) return;
+    brake = false;
+    parked = !native && settings.automatic && settings.parking === 'Chosen';
+    panel.items[index].run();
+  }
+
+  // ---- Settings, shared by the title screen and the in-game menu ----
+  function cycle(key: keyof Settings) {
+    const values = options[key] as unknown[];
+    (settings as Record<string, unknown>)[key] = values[(values.indexOf(settings[key]) + 1) % values.length];
+    save(settings);
+    applyDisplay();
+  }
+  const shown = (key: keyof Settings, unit = '') => { const v = settings[key]; return typeof v === 'boolean' ? (v ? 'on' : 'off') : v + unit; };
+  type Row = readonly [keyof Settings, string, string?];
+  function group(id: string, title: string, rows: readonly Row[], back: () => void, extra: Item[] = [], at?: number, say?: string) {
+    const redraw = (index: number, words?: string) => group(id, title, rows, back, extra, index, words);
+    show({ id, title, at, say, items: [{ label: 'Back', run: back },
+      ...rows.map(([key, label, unit], i) => ({ label: `${label} ${shown(key, unit)}`, run: () => { cycle(key); redraw(i + 1); } })), ...extra] });
+  }
+  function openSettings(back: () => void, at?: number) {
+    const again = (index: number) => () => openSettings(back, index);
+    show({ id: 'settings', title: 'Settings', at, items: [
+      { label: 'Back', run: back },
+      { label: settings.automatic ? 'Two switch scan' : 'Automatic scan', run: () => {
+        if (!settings.automatic || native) { cycle('automatic'); openSettings(back, 1); return; }
+        // Asking for Space first proves a second switch exists before relying on it.
+        show({ id: 'confirm', title: 'Two switch scan', text: 'Press Space to start two-switch scanning. Enter cancels.', items: [{ label: 'Cancel', run: again(1) }] });
+        confirmed = again(1);
+      } },
+      { label: 'Scan timing', run: () => group('group', 'Scan timing', [['interval', 'Interval', ' s'], ['filter', 'Filter', ' ms'], ['brake', 'Space brake'],
+        ['parking', 'Parking'], ['loops', 'Auto loops'], ['wait', 'Wait for speech']], again(2)) },
+      { label: 'Speech', run: () => openSpeech(again(3)) },
+      { label: 'Display', run: () => group('group', 'Display', [['highContrast', 'High contrast'], ['largeText', 'Large text'], ['reducedMotion', 'Reduced motion'], ['highlight', 'Highlight']], again(4)) },
+      { label: 'Sound and music', run: () => group('group', 'Sound', [['sound', 'Effects', '%'], ['music', 'Music', '%']], again(5)) },
+    ] });
+  }
+  let confirmed = () => {};
+  function openSpeech(back: () => void, at?: number, say?: string) {
+    if (!canSpeak) { show({ id: 'group', title: 'Speech unavailable', items: [{ label: 'Back', run: back }] }); return; }
+    const set = (key: keyof Settings, index: number) => () => { cycle(key); openSpeech(back, index); };
+    show({ id: 'group', title: voices.label, at, say, items: [
+      { label: 'Back', run: back }, { label: settings.speech ? 'Mute speech' : 'Enable speech', run: set('speech', 1) },
+      { label: 'Previous voice', run: () => { voices.step(-1); openSpeech(back, 2, voices.label + '.'); } },
+      { label: 'Next voice', run: () => { voices.step(1); openSpeech(back, 3, voices.label + '.'); } },
+      { label: `Speed ${settings.rate}×`, run: set('rate', 4) }, { label: `Pitch ${settings.pitch}`, run: set('pitch', 5) },
+      { label: `Volume ${settings.volume}%`, run: set('volume', 6) },
+      { label: 'Test voice', run: () => announce('A Husk is two tiles ahead.', false, true) },
+    ] });
+  }
+
+  if (canSpeak) {
+    voices.refresh();
+    speechSynthesis.addEventListener?.('voiceschanged', () => voices.refresh());
+  }
+  window.addEventListener('keyup', e => filter.release(e.key));
+  window.addEventListener('keydown', e => {
+    if (e.altKey || e.ctrlKey || e.metaKey || document.hidden || blurred) return;
+    if (e.key === 'Tab') {
+      if (!native) { native = true; parked = brake = false; highlight(-1); }
+      return;
+    }
+    if (e.key !== ' ' && e.key !== 'Enter') return;
+    hooks.input();
+    if (native && choices.contains(document.activeElement)) {
+      if (e.repeat) e.preventDefault();
+      return;
+    }
+    e.preventDefault();
+    if (e.repeat || !filter.press(e.key, settings.filter)) return;
+    if (native) { native = false; instructions(); schedule(); }
+    if (parked) {
+      if (e.key === 'Enter') { parked = false; loops = 0; highlight(active); }
+      return;
+    }
+    if (panel.id === 'confirm' && e.key === ' ') { cycle('automatic'); confirmed(); }
+    else if (single()) choose(0);
+    else if (e.key === 'Enter') choose(active);
+    else if (!settings.automatic) next();
+    else if (settings.brake) { brake = !brake; instructions(); schedule(); }
+  });
+  function syncFocus() {
+    if (document.hidden || blurred) { filter.blur(); announce(''); }
+    schedule();
+  }
+  window.addEventListener('blur', () => { blurred = true; syncFocus(); });
+  window.addEventListener('focus', () => { blurred = false; syncFocus(); });
+  document.addEventListener('visibilitychange', syncFocus);
+  applyDisplay();
+  return { show, openSettings, get active() { return active; } };
+}

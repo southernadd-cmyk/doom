@@ -1,92 +1,79 @@
-const base = import.meta.env.BASE_URL + 'assets/freedoom/graphics/';
+import { passNames } from '../content/levels';
+import { ammoKinds, weaponInfo, weaponOrder, type AmmoKind } from '../content/weapons';
+import { ammoCap, xpNeeded, type Player } from '../core/state';
 
-export function updateStatusText(values: HTMLElement, player: { bullets: number; health: number; armour: number }) {
-  values.replaceChildren(...[['Health', `${player.health}%`], ['Armour', `${player.armour}%`], ['Ammo', String(player.bullets)], ['Weapon', 'Pistol']].map(([label, value]) => {
-    const item = document.createElement('span');
+const base = import.meta.env.BASE_URL + 'assets/freedoom/graphics/';
+const percent = (p: Player) => Math.ceil(p.health / p.maxHealth * 100);
+
+export function updateStatusText(values: HTMLElement, player: Player) {
+  const { ammo, name } = weaponInfo(player.weapon);
+  const rows = [['Health', `${player.health}/${player.maxHealth}`], ['Armour', String(player.armour)],
+    [ammo ? ammoKinds[ammo].name : 'Ammo', ammo ? String(player.ammo[ammo]) : '–'], ['Weapon', name], ['Level', String(player.level)], ['Credits', String(player.credits)]];
+  values.replaceChildren(...rows.map(([label, value]) => {
+    const item = document.createElement('span'), key = document.createElement('span'), number = document.createElement('strong');
     item.className = 'hud-value';
-    const name = document.createElement('span');
-    name.className = 'hud-label';
-    name.textContent = label + ' ';
-    const number = document.createElement('strong');
+    key.className = 'hud-label';
+    key.textContent = label + ' ';
     number.textContent = value;
-    item.append(name, number);
+    item.append(key, number);
     return item;
   }));
+  const rest = document.createElement('span');
+  rest.className = 'sr-only';
+  rest.textContent = inventory(player);
+  values.append(rest);
+}
+export function inventory(player: Player): string {
+  const ammo = (Object.keys(ammoKinds) as AmmoKind[]).map(k => `${player.ammo[k]} ${ammoKinds[k].name}`).join(', ');
+  const passes = player.passes.map(p => passNames[p]).join(', ') || 'none';
+  return ` Carrying ${ammo}. Medkits ${player.medkits}. Passes: ${passes}. Experience ${player.xp} of ${xpNeeded(player.level)}.`;
 }
 
-export async function mountHud(bar: HTMLElement, values: HTMLElement, player: { bullets: number; health: number; armour: number }) {
-  const { bullets: ammo, health, armour } = player;
-  updateStatusText(values, player);
-  const response = await fetch(base + 'face-offsets.json');
-  if (!response.ok) throw new Error('Missing portrait offsets');
-  const offsets: Record<string, [number, number]> = await response.json();
-  const images: Promise<void>[] = [];
-
-  // Use the status bar's 320 × 32 coordinate system for every overlay.
-  function sprite(name: string, x: number, y: number) {
-    const img = new Image();
-    img.alt = '';
-    img.src = base + name + '.png';
-    img.style.left = x / 320 * 100 + '%';
-    img.style.top = y / 32 * 100 + '%';
-    images.push(img.decode().then(() => {
-      img.style.width = img.naturalWidth / 320 * 100 + '%';
-      img.style.height = img.naturalHeight / 32 * 100 + '%';
-    }));
-    bar.append(img);
-    return img;
+/** Draws the status bar on one 320 by 32 canvas from Freedoom's own pieces. */
+export function mountHud(bar: HTMLElement) {
+  const canvas = document.createElement('canvas'), pen = canvas.getContext('2d')!;
+  canvas.width = 320; canvas.height = 32;
+  const images = new Map<string, Promise<HTMLImageElement>>();
+  const load = (name: string) => {
+    let image = images.get(name);
+    if (!image) { const i = new Image(); i.src = base + name + '.png'; images.set(name, image = i.decode().then(() => i)); }
+    return image;
+  };
+  let offsets: Record<string, [number, number]> = {}, token = 0, last: Player | undefined, hurtUntil = 0;
+  async function draw(player: Player) {
+    const mine = ++token, pieces: [string, number, number][] = [['stbar', 0, 0], ['starms', 104, 0]];
+    const digits = (value: number, right: number, y: number, small = false) => {
+      for (const digit of String(value).split('').reverse()) pieces.push([(small ? 'stysnum' : 'sttnum') + digit, right -= small ? 4 : 13, y]);
+    };
+    const { ammo } = weaponInfo(player.weapon);
+    if (ammo) digits(player.ammo[ammo], 44, 3);
+    digits(percent(player), 90, 3); pieces.push(['sttprcnt', 90, 3]);
+    digits(player.armour, 221, 3); pieces.push(['sttprcnt', 221, 3]);
+    for (let i = 0; i < 6; i++) pieces.push([(player.weapons.includes(weaponOrder[i]) ? 'stysnum' : 'stgnum') + (i + 1), 111 + i % 3 * 12, i < 3 ? 4 : 14]);
+    (Object.keys(ammoKinds) as AmmoKind[]).forEach((kind, i) => {
+      digits(player.ammo[kind], 288, 5 + i * 6, true);
+      digits(ammoCap(player, kind), 314, 5 + i * 6, true);
+    });
+    (['blue', 'amber', 'red'] as const).forEach((pass, i) => { if (player.passes.includes(pass)) pieces.push(['stkeys' + i, 239, 3 + i * 10]); });
+    const band = Math.min(4, Math.floor((100 - percent(player)) / 20));
+    const face = player.health <= 0 ? 'stfdead0' : performance.now() < hurtUntil ? 'stfouch' + band : `stfst${band}1`;
+    const [left, top] = offsets[face + '.png'] ?? [0, 0];
+    pieces.push([face, 143 - left, -top]);
+    const loaded = await Promise.all(pieces.map(([name]) => load(name)));
+    if (mine !== token) return;
+    pen.clearRect(0, 0, 320, 32);
+    pieces.forEach(([, x, y], i) => pen.drawImage(loaded[i], x, y));
+    bar.hidden = false;
   }
-
-  const fields: {right:number; y:number; small:boolean; nodes:HTMLImageElement[]}[] = [];
-  function number(value: number, right: number, y: number, small = false) {
-    const field = {right,y,small,nodes:[] as HTMLImageElement[]};
-    fields.push(field);
-    const width = small ? 4 : 13;
-    for (const digit of String(value).split('').reverse()) {
-      right -= width;
-      field.nodes.push(sprite((small ? 'stysnum' : 'sttnum') + digit, right, y));
+  bar.append(canvas);
+  const ready = fetch(base + 'face-offsets.json').then(r => { if (!r.ok) throw new Error('Missing portrait offsets'); return r.json(); }).then(o => { offsets = o; });
+  return async (player: Player) => {
+    if (last && player.health < last.health) {
+      hurtUntil = performance.now() + 500;
+      setTimeout(() => { if (last) void draw(last).catch(() => {}); }, 520);
     }
-  }
-
-  sprite('stbar', 0, 0);
-  sprite('starms', 104, 0);
-  number(ammo, 44, 3);
-  number(health, 90, 3);
-  number(armour, 221, 3);
-  for (const x of [90, 221]) sprite('sttprcnt', x, 3);
-  for (let i = 0; i < 6; i++) {
-    sprite((i === 0 ? 'stysnum' : 'stgnum') + (i + 2), 111 + i % 3 * 12, i < 3 ? 4 : 14);
-  }
-  [200, 50, 50, 300].forEach((limit, i) => {
-    number(i === 0 ? ammo : 0, 288, 5 + i * 6, true);
-    number(limit, 314, 5 + i * 6, true);
-  });
-
-  for (const frame of ['stfst00', 'stfst01', 'stfst02']) {
-    const [left, top] = offsets[frame + '.png'];
-    sprite(frame, 143 - left, -top).className = 'face ' + frame;
-  }
-  await Promise.all(images);
-  values.classList.add('summary');
-  const inventory = document.createElement('span');
-  inventory.className = 'sr-only';
-  inventory.textContent = ` · Pistol equipped. Bullets ${ammo} of 200. Shells 0 of 50. Rockets 0 of 50. Cells 0 of 300. No keys.`;
-  values.append(inventory);
-  bar.hidden = false;
-  return (next: typeof player) => {
-    updateStatusText(values,next);
-    inventory.textContent = ` · Pistol equipped. Bullets ${next.bullets} of 200. Shells 0 of 50. Rockets 0 of 50. Cells 0 of 300. No keys.`;
-    values.append(inventory);
-    for (const [index,value] of [[0,next.bullets],[1,next.health],[2,next.armour],[3,next.bullets]]) {
-      const field = fields[index];
-      for (const node of field.nodes) node.remove();
-      field.nodes = [];
-      let right = field.right;
-      for (const digit of String(value).split('').reverse()) {
-        right -= field.small ? 4 : 13;
-        field.nodes.push(sprite((field.small ? 'stysnum' : 'sttnum') + digit,right,field.y));
-      }
-    }
-    void Promise.all(images.splice(0)).catch(() => {bar.hidden=true;values.classList.remove('summary');});
+    last = player;
+    await ready;
+    await draw(player);
   };
 }

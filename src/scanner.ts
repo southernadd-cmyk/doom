@@ -11,6 +11,8 @@ const choices = {
   rate: [1, 1.25, 1.5, 2, 0.5, 0.75],
   pitch: [1, 1.25, 1.5, 0.5, 0.75],
   volume: [100, 25, 50, 75],
+  sound: [75, 100, 0, 25, 50],
+  music: [50, 75, 100, 0, 25],
   highContrast: [false, true],
   largeText: [false, true],
   reducedMotion: [false, true],

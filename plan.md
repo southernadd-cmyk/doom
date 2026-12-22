@@ -1,6 +1,14 @@
 # HELL DESCENT — development plan
 Version 1.0 | Proposed design | 21 December 2026
 
+
+> **Status, 22 December 2026.** Direction changed from a generated roguelike to an authored adventure RPG with a hub,
+> passes, puzzles, rescues and secrets. Where this section and the rest of the plan disagree, this section wins.
+>
+> **Playable:** seven maps from start to ending, 19 creatures, 6 weapons, levelling, shop, saves, checkpoints, music and sound.
+> **Not done:** Switch Hub and Benny's Hub integration (settings sync, exit, profile saves), physical switch testing,
+> human balance testing, screen reader testing, and the seeded sector generator (branch dm07a), which could become an endless mode.
+
 ## 1. Vision
 A first-person, turn-based roguelike inspired by the original 1993 DOOM. Hell can wait. Make your move. Preserve the atmosphere, exploration, resource pressure, weapon variety and monster interactions of a classic shooter without requiring reflexes, simultaneous inputs or precise aiming. Target Switch Game Hub and Benny's Accessibility Hub 2.0 as well as standalone browser play. HELL DESCENT is a provisional independent public title, subject to clearance.
 
