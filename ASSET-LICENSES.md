@@ -71,3 +71,7 @@ Keep accessible text labels and fall back to normal text for unsupported strings
 
 - public/assets/freedoom/sprites/trooa1.png — upstream sprites/trooa1.png, revision cf61a5218bc958417d9a73151a2af5d4073ee62d, unmodified (blob SHA ca90dce5ec0a33cabe6148c314ce19d911f28e21).
 - Existing possa1.png reused for the Guard. Existing Freedoom licence and credits apply.
+
+## DM04e2 — pistol frames
+
+Unmodified Freedoom sprites pisgb0.png, pisgc0.png, pisgd0.png and pisfa0.png from the pinned revision cf61a5218bc958417d9a73151a2af5d4073ee62d. Blob hashes verified at import. Flash asset retained for later aligned overlay; existing licence and credits apply.
