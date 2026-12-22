@@ -140,3 +140,20 @@ test('relative movement, rotation and inspection respect turn costs', async ({pa
     await click('Back');
   }
 });
+
+ test('pistol animation runs only for successful shots and respects reduced motion', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('hell-descent:scanner:v1',JSON.stringify({automatic:false,speech:false})));
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now()+1000));
+  await page.goto('/');
+  const click = (name:string) => page.getByRole('button',{name,exact:true}).click();
+  await click('Fire pistol');
+  await expect(page.locator('.weapon')).toHaveAttribute('data-frame','1');
+  await page.clock.runFor(250);
+  await expect(page.locator('.weapon')).toHaveAttribute('data-frame','idle');
+  await click('Back');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await click('Fire pistol');
+  await expect(page.locator('.weapon')).toHaveAttribute('data-frame','idle');
+  await expect(page.locator('#hint')).toContainText('bullets 22');
+});

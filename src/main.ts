@@ -1,3 +1,4 @@
+import { mountWeapon } from './render/weapon';
 import { mountActions } from './actions';
 import { mountSector } from './render/sector';
 import { mountHud, updateStatusText } from './render/hud';
@@ -12,6 +13,7 @@ import './style.css';
 
 const status = document.querySelector<HTMLElement>('#status')!;
 const viewport = document.querySelector<HTMLElement>('#viewport')!;
+const weapon = mountWeapon(document.querySelector<HTMLImageElement>('.weapon')!);
 let state = resolveAction(createRun(0), starterSector, { type: 'look', direction: 'east' }).state;
 let enemies = starterEnemies();
 let sector: ReturnType<typeof mountSector> | undefined;
@@ -42,6 +44,7 @@ function play(action: Action) {
     const shot = attackAhead(state, starterSector, enemies);
     state = shot.state;
     enemies = shot.enemies;
+    if (shot.ok) weapon.fire();
     refreshHud();
     sector?.update(state, enemies);
     const description = shot.ok
