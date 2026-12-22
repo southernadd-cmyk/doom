@@ -45,11 +45,11 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
       { label: 'Settings', run: () => menu.openSettings(() => title(items.findIndex(i => i.label === 'Settings'))) },
       { label: 'Credits', run: () => read(credits, 'title', () => title(items.findIndex(i => i.label === 'Credits'))) },
     ];
-    menu.show({ id: 'title', title: 'Hell Descent', items, at });
+    menu.show({ id: 'title', title: 'Hell Descent', lettered: true, items, at });
   }
   function chooseDifficulty() {
     const saved = saves.load();
-    menu.show({ id: 'difficulty', title: 'Choose a difficulty', text: saved ? 'Starting again replaces your saved game.' : undefined, items: [
+    menu.show({ id: 'difficulty', title: 'Choose a difficulty', lettered: true, text: saved ? 'Starting again replaces your saved game.' : undefined, items: [
       ...(Object.keys(difficulties) as Difficulty[]).map(id => ({ label: difficulties[id].name, spoken: `${difficulties[id].name}. ${difficulties[id].note}`, run: () => newGame(id) })),
       { label: 'Back', run: () => title() },
     ] });
@@ -78,7 +78,7 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
     read(outcome.messages.join('\n\n') + '\n\nObjective: ' + objective(game), 'detail', () => play(-1), 'Continue');
   }
   function read(text: string, id: string, back: () => void, label = 'Back') {
-    menu.show({ id: id === 'title' ? 'reading-title' : 'detail', title: '', text, items: [{ label, run: back }] });
+    menu.show({ id: id === 'title' ? 'reading-title' : 'detail', title: '', lettered: id === 'title', text, items: [{ label, run: back }] });
   }
 
   // ---- Exploring ----
