@@ -23,6 +23,30 @@ test('the title screen is accessible and offers a new game', async ({ page }) =>
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 
+test('the title never flashes up in another font', async ({ page }) => {
+  await seed(page, manual);
+  await page.addInitScript(() => {
+    const seen = { frames: 0, plain: 0 };
+    Object.assign(window, { seen });
+    const look = () => {
+      const buttons = document.querySelectorAll('#choices button').length;
+      if (buttons) {
+        seen.frames++;
+        if (document.querySelectorAll('#choices .lettered').length < buttons || !document.querySelector('#logo image')) seen.plain++;
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto('/');
+  await click(page, 'New game');
+  await click(page, 'Back');
+  await expect(page.getByRole('button', { name: 'Credits' })).toBeVisible();
+  const seen = await page.evaluate(() => (window as unknown as { seen: { frames: number; plain: number } }).seen);
+  expect(seen.frames).toBeGreaterThan(0);
+  expect(seen.plain).toBe(0);
+});
+
 test('high contrast shows the title choices as plain text', async ({ page }) => {
   await seed(page, { ...manual, highContrast: true });
   await page.goto('/');

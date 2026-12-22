@@ -1,4 +1,4 @@
-import { drawLogo } from './ui/lettering';
+import { drawLogo, loadLetters } from './ui/lettering';
 import { GameAudio } from './audio/audio';
 import { levels } from './content/levels';
 import { objective, surroundings, threatReport, type Outcome } from './core/rules';
@@ -46,13 +46,15 @@ function present(game: Game, outcome?: Outcome) {
   goal.textContent = objective(game);
   viewport.setAttribute('aria-label', `Turn ${game.turn}. ${threatReport(game)} ${surroundings(game)}`);
 }
-void drawLogo(document.querySelector<SVGSVGElement>('#logo')!);
-startGame(menu, {
-  present,
-  music: name => audio.music(name),
-  title: on => {
-    document.body.classList.toggle('at-title', on);
-    $('header').hidden = on;
-    $('#logo').toggleAttribute('hidden', !on);
-  },
-}, new Saves(), () => crypto.getRandomValues(new Uint32Array(1))[0]);
+void loadLetters().then(() => {
+  void drawLogo(document.querySelector<SVGSVGElement>('#logo')!);
+  startGame(menu, {
+    present,
+    music: name => audio.music(name),
+    title: on => {
+      document.body.classList.toggle('at-title', on);
+      $('header').hidden = on;
+      $('#logo').toggleAttribute('hidden', !on);
+    },
+  }, new Saves(), () => crypto.getRandomValues(new Uint32Array(1))[0]);
+});
