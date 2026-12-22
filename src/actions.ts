@@ -1,3 +1,4 @@
+import { Voices } from './voices';
 import { options, preferences, save, SwitchFilter } from "./scanner";
 const art = import.meta.env.BASE_URL + 'assets/freedoom/graphics/';
 
@@ -35,7 +36,16 @@ export function mountActions() {
 
   const settings = preferences();
   const filter = new SwitchFilter();
-  const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  const canSpeak = !!window.speechSynthesis && !!window.SpeechSynthesisUtterance;
+  const voices = new Voices();
+  function applyDisplay() {
+    const root = document.documentElement;
+    root.classList.toggle('large', settings.largeText);
+    root.classList.toggle('contrast', settings.highContrast);
+    root.classList.toggle('reduced', settings.reducedMotion);
+    root.style.setProperty('--highlight', settings.highlight);
+  }
+  applyDisplay();
   let brake = false;
   let parked = false;
   let loops = 0;
@@ -46,8 +56,10 @@ export function mountActions() {
   let recovery: number | undefined;
   let generation = 0;
   let waiting = false;
-  let panel: 'actions' | 'pause' | 'detail' | 'confirm' | 'settings' = 'actions';
+  let panel: 'actions' | 'pause' | 'detail' | 'confirm' | 'settings' | 'speech' | 'display' = 'actions';
   let detail = '';
+  let returnTo: 'actions' | 'pause' | 'speech' = 'actions';
+  let returnIndex = 0;
   let previous = -1;
   let buttons: HTMLButtonElement[] = [];
 
@@ -58,15 +70,24 @@ export function mountActions() {
     timer = window.setTimeout(next, settings.interval * 1000);
   }
 
-  function announce(text: string) {
+  function announce(text: string, test = false) {
     const token = ++generation;
     clearTimeout(recovery);
     waiting = false;
-    const speak = settings.speech && canSpeak && !native;
+    const speak = canSpeak && (test || (settings.speech && !native));
     announcement.textContent = speak ? '' : text;
     if (canSpeak) speechSynthesis.cancel();
     if (!speak || !text) return;
     const utterance = new SpeechSynthesisUtterance(text);
+    utterance.rate = settings.rate;
+    utterance.pitch = settings.pitch;
+    utterance.volume = settings.volume / 100;
+    const voice = voices.current;
+    utterance.lang = voice?.lang ?? 'en';
+    if (voice) utterance.voice = voice;
+    utterance.onerror = () => {
+      if (token === generation) announcement.textContent = text;
+    };
     if (settings.wait && panel !== 'detail') {
       waiting = true;
       const finish = () => {
@@ -75,10 +96,20 @@ export function mountActions() {
         waiting = false;
         schedule();
       };
-      utterance.onend = utterance.onerror = finish;
+      utterance.onend = finish;
+      utterance.onerror = () => {
+        if (token === generation) announcement.textContent = text;
+        finish();
+      };
       recovery = window.setTimeout(finish, 8000);
     }
-    speechSynthesis.speak(utterance);
+    try {
+      speechSynthesis.speak(utterance);
+    } catch {
+      clearTimeout(recovery);
+      waiting = false;
+      announcement.textContent = text;
+    }
   }
 
   function instructions() {
@@ -91,15 +122,16 @@ export function mountActions() {
       : !settings.automatic ? 'Space next · Enter select'
       : brake ? 'Scan stopped · Space resume · Enter select'
       : settings.brake ? 'Enter select · Space stop scan' : 'Enter select';
-    const title = panel === 'pause' ? 'Paused' : panel === 'settings' ? 'Scan settings' : 'Preview';
+    const title = panel === 'speech' ? (canSpeak ? voices.label : 'Speech unavailable')
+      : panel === 'display' ? 'Display' : panel === 'pause' ? 'Paused' : panel === 'settings' ? 'Scan settings' : 'Preview';
     hint.textContent = panel === 'detail' ? detail : title + ' · ' + keys;
   }
 
-  function highlight(index: number) {
+  function highlight(index: number, spoken?: string) {
     active = index;
     buttons.forEach((button, i) => button.classList.toggle('scanned', i === active && !parked));
     instructions();
-    announce(parked ? 'Scan parked. Enter to resume.' : buttons[active]?.innerText ?? '');
+    announce(parked ? 'Scan parked. Enter to resume.' : spoken ?? buttons[active]?.innerText ?? '');
     schedule();
   }
 
@@ -117,7 +149,17 @@ export function mountActions() {
     ['loops', 'Auto loops', ''], ['wait', 'Wait for speech', ''],
   ] as const;
 
+  const display = ['highContrast', 'largeText', 'reducedMotion', 'highlight'] as const;
   function labels() {
+    if (panel === 'display') return ['Back', ...display.map((key, i) => {
+      const label = ['High contrast', 'Large text', 'Reduced motion', 'Highlight'][i];
+      const value = settings[key];
+      return label + ' ' + (typeof value === 'boolean' ? (value ? 'on' : 'off') : value);
+    })];
+    if (panel === 'speech') return canSpeak ? [
+      'Back', settings.speech ? 'Mute speech' : 'Enable speech', 'Previous voice', 'Next voice',
+      'Speed ' + settings.rate + '×', 'Pitch ' + settings.pitch, 'Volume ' + settings.volume + '%', 'Test voice',
+    ] : ['Back'];
     if (panel === 'actions') return [...previews.map(([name]) => name), 'Pause'];
     if (panel === 'confirm') return ['Cancel'];
     if (panel === 'detail') return ['Back'];
@@ -126,10 +168,10 @@ export function mountActions() {
       return label + ' ' + (typeof value === 'boolean' ? (value ? 'on' : 'off') : value + unit);
     })];
     return ['Resume', settings.automatic ? 'Manual scan' : 'Auto scan', 'Scan settings',
-      ...(canSpeak ? [settings.speech ? 'Mute speech' : 'Enable speech'] : [])];
+      'Speech', 'Display', 'Room summary'];
   }
 
-  function render(restore = -1) {
+  function render(restore = -1, spoken?: string) {
     loops = 0;
     buttons = labels().map((name, i) => {
       const button = document.createElement('button');
@@ -146,7 +188,7 @@ export function mountActions() {
       buttons[Math.max(0, restore)].focus();
       schedule();
     } else {
-      highlight(restore);
+      highlight(restore, spoken);
     }
   }
 
@@ -154,6 +196,17 @@ export function mountActions() {
     const values = options[key];
     settings[key] = values[(values.indexOf(settings[key]) + 1) % values.length];
     save(settings);
+  }
+
+  function describe(text: string, from: typeof returnTo, index: number, test = false) {
+    parked = false;
+    returnTo = from;
+    returnIndex = index;
+    panel = 'detail';
+    detail = text;
+    render();
+    buttons[0].classList.toggle('scanned', !native);
+    announce(detail + ' Back.', test);
   }
 
   function choose(index: number) {
@@ -169,12 +222,31 @@ export function mountActions() {
         panel = 'pause';
         render();
       } else {
-        parked = false;
-        panel = 'detail';
-        detail = previews[index][1];
-        render();
-        buttons[0].classList.toggle('scanned', !native);
-        announce(detail + ' Back.');
+        describe(previews[index][1], 'actions', index);
+      }
+    } else if (panel === 'detail') {
+      panel = returnTo;
+      render(returnIndex);
+    } else if (panel === 'display') {
+      if (!index) {
+        panel = 'pause';
+        render(4);
+      } else {
+        cycle(display[index - 1]);
+        applyDisplay();
+        render(index);
+      }
+    } else if (panel === 'speech') {
+      if (!index) {
+        panel = 'pause';
+        render(3);
+      } else if (index === 7) {
+        describe('Industrial sector. Reach the sealed door.', 'speech', index, true);
+      } else {
+        if (index === 1) cycle('speech');
+        else if (index === 2 || index === 3) voices.step(index === 2 ? -1 : 1);
+        else cycle((['rate', 'pitch', 'volume'] as const)[index - 4]);
+        render(index, index === 2 || index === 3 ? voices.label : undefined);
       }
     } else if (panel === 'settings') {
       if (index === 0) {
@@ -186,8 +258,12 @@ export function mountActions() {
         render(index);
       }
     } else if (panel === 'pause' && index !== 0) {
-      if (index === 2) {
-        panel = 'settings';
+      if (index === 5) {
+        describe('Industrial sector. Reach the sealed door. Guard ahead, ammunition left, medical kit right. Health 100%, armour 0%, 50 bullets.', 'pause', index);
+        return;
+      }
+      if (index >= 2) {
+        panel = index === 2 ? 'settings' : index === 3 ? 'speech' : 'display';
         render();
         return;
       }
@@ -195,20 +271,25 @@ export function mountActions() {
         if (settings.automatic && !native) {
           parked = false;
           panel = 'confirm';
-          render(0);
-          announce(hint.textContent!);
+          render(0, 'Press Space to start two-switch scanning. Enter cancels.');
           return;
         }
         cycle('automatic');
         parked = false;
-      } else {
-        cycle('speech');
       }
       render(0);
     } else {
       panel = 'actions';
       render(previous);
     }
+  }
+
+  if (canSpeak) {
+    voices.refresh();
+    speechSynthesis.addEventListener?.('voiceschanged', () => {
+      voices.refresh();
+      if (panel === 'speech') instructions();
+    });
   }
 
   window.addEventListener('keyup', e => filter.release(e.key));
