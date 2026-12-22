@@ -75,3 +75,7 @@ Keep accessible text labels and fall back to normal text for unsupported strings
 ## DM04e2 — pistol frames
 
 Unmodified Freedoom sprites pisgb0.png, pisgc0.png, pisgd0.png and pisfa0.png from the pinned revision cf61a5218bc958417d9a73151a2af5d4073ee62d. Blob hashes verified at import. Flash asset retained for later aligned overlay; existing licence and credits apply.
+
+## DM04e4 enemy frames
+
+Unmodified Freedoom possh0, possi0, possl0, trooi0, trooj0 and troom0 PNG sprites from pinned revision cf61a5218bc958417d9a73151a2af5d4073ee62d, verified by blob hash. Existing Freedoom licence applies.
