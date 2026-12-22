@@ -117,8 +117,8 @@ export function mountActions(play: (action: Action) => { spoken: string; feedbac
 
   function instructions() {
     if (panel === 'actions') {
-      hint.textContent = feedback;
-      hint.hidden = !feedback;
+      hint.textContent = parked ? 'Scan parked · Enter to resume' + (feedback ? ' · ' + feedback : '') : feedback;
+      hint.hidden = !hint.textContent;
       return;
     }
     hint.hidden = false;
