@@ -262,3 +262,8 @@ nav:has(#choices.detail) #choices button {
 @media (max-height: 480px) {
   #choices, nav:has(#choices.detail) #choices { height: 4rem; }
 }
+
+nav { grid-template-rows: 1.5rem auto; }
+#choices { grid-row: 2; }
+.large nav { grid-template-rows: 2rem auto; }
+nav:has(#choices.detail) #hint { min-height: 3rem; }
