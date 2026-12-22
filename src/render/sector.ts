@@ -1,0 +1,65 @@
+import * as T from 'three';
+import { cameraPose, TILE_SIZE } from '../core/sector';
+import type { Grid } from '../core/grid';
+import type { RunState } from '../core/run-state';
+
+export function mountSector(host: HTMLElement, grid: Grid, initial: RunState) {
+  const renderer = new T.WebGLRenderer({ antialias: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.domElement.setAttribute('aria-hidden', 'true');
+  const scene = new T.Scene();
+  scene.background = new T.Color(0x171719);
+  scene.fog = new T.Fog(0x171719, 12, 32);
+  const camera = new T.PerspectiveCamera(70, 1, 0.1, 45);
+  const draw = () => renderer.render(scene, camera);
+  const loader = new T.TextureLoader();
+  function material(file: string, tint: number) {
+    const map = loader.load(import.meta.env.BASE_URL + 'assets/freedoom/' + file, draw);
+    map.colorSpace = T.SRGBColorSpace;
+    map.magFilter = T.NearestFilter;
+    map.minFilter = T.NearestMipmapNearestFilter;
+    return new T.MeshStandardMaterial({ map, color: tint, roughness: 0.92 });
+  }
+  const wall = material('patches/aqconc01.png', 0xffffff);
+  const floor = material('flats/floor4_8.png', 0xb9b9b9);
+  const ceiling = material('flats/ceil3_5.png', 0x999999);
+  const block = new T.BoxGeometry(TILE_SIZE, 3.7, TILE_SIZE);
+  const slab = new T.BoxGeometry(TILE_SIZE, 0.2, TILE_SIZE);
+  function mesh(geometry: T.BufferGeometry, mat: T.Material, x: number, y: number, z: number) {
+    const object = new T.Mesh(geometry, mat);
+    object.position.set(x * TILE_SIZE, y, z * TILE_SIZE);
+    scene.add(object);
+  }
+  grid.forEach((row, y) => row.forEach((tile, x) => {
+    if (tile === 'wall') mesh(block, wall, x, 1.85, y);
+    else {
+      mesh(slab, floor, x, -0.1, y);
+      mesh(slab, ceiling, x, 3.8, y);
+      if ((x + y) % 3 === 0) {
+        const light = new T.PointLight(0xffc68a, 22, 7, 2);
+        light.position.set(x * TILE_SIZE, 3.25, y * TILE_SIZE);
+        scene.add(light);
+      }
+    }
+  }));
+  scene.add(new T.HemisphereLight(0xc5d9df, 0x483b32, 1.5));
+  function update(state: RunState) {
+    const pose = cameraPose(state.player);
+    camera.position.set(pose.x, 1.65, pose.z);
+    camera.lookAt(pose.targetX, 1.65, pose.targetZ);
+    draw();
+  }
+  host.append(renderer.domElement);
+  const resize = () => {
+    const w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    draw();
+  };
+  new ResizeObserver(resize).observe(host);
+  update(initial);
+  resize();
+  return { update };
+}
