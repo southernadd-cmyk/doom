@@ -121,15 +121,16 @@ test('relative movement, rotation and inspection respect turn costs', async ({pa
   await expect(hint).toContainText('Guard, 4 tiles away, health 20 of 20');
   await click('Back');
   let shots = 0;
+  let defeated = false;
   for (; shots < 4;) {
     await click('Fire pistol');
     shots++;
     await expect(hint).toContainText('bullets ' + (24-shots));
-    const killed = (await hint.textContent())?.includes('Guard defeated.');
+    defeated = (await hint.textContent())?.includes('Guard defeated.') ?? false;
     await click('Back');
-    if (killed) break;
+    if (defeated) break;
   }
-  await expect(hint).toContainText('Guard defeated.');
+  expect(defeated).toBe(true);
   await click('Turn left');
   await click('Back');
   await click('Fire pistol');
