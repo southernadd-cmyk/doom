@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 test('the scene and status bar fill the screen without scrolling', async ({page}) => {
   await page.goto('/');
   await expect(page.getByRole('heading', {name: 'Hell Descent'})).toBeAttached();
-  await expect(page.getByRole('img', {name: /Turn 0.*Facing east/})).toBeVisible();
+  await expect(page.getByRole('img', {name: /Turn 0.*Open passages/})).toBeVisible();
   await expect(page.locator('#viewport canvas')).toBeVisible();
   const hud = page.locator('#hud');
   await expect(hud).toBeVisible();
