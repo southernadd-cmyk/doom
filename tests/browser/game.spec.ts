@@ -1,0 +1,136 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { startBreakers, throwBreaker, vaultLocker } from '../../src/core/puzzles';
+import { withPlayer } from '../../src/core/state';
+import { click, gameOn, seed } from './helpers';
+
+const manual = { automatic: false };
+const hint = '#hint';
+
+test('the title screen is accessible and offers a new game', async ({ page }) => {
+  await seed(page, manual);
+  await page.goto('/');
+  await expect(page.locator('#viewport canvas')).toBeVisible();
+  await expect(page.locator('#choices button')).toHaveText(['New game', 'How to play', 'Settings', 'Credits']);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await click(page, 'New game');
+  await click(page, 'Story');
+  await expect(page.locator('#logo')).toBeHidden();
+  await click(page, 'Continue');
+  await expect(page.locator('#hud canvas')).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('no screen scrolls the page at supported sizes', async ({ page }) => {
+  await seed(page, manual, gameOn('archive', { x: 9, y: 7, facing: 'east' }));
+  await page.goto('/');
+  const sizes = [[1366, 768], [1024, 768], [844, 390], [360, 640]];
+  const fits = async (label: string) => {
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      const found = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, h: document.documentElement.scrollHeight,
+        cut: Array.from(document.querySelectorAll('#choices button')).filter(b => {
+          const r = b.getBoundingClientRect();
+          return r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.top < 0 || b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1;
+        }).map(b => b.textContent) }));
+      expect(found, `${label} at ${width}x${height}`).toEqual({ w: width, h: height, cut: [] });
+    }
+  };
+  await fits('title');
+  await click(page, 'Settings');
+  await click(page, 'Scan timing');
+  await fits('title settings');
+  await click(page, 'Back'); await click(page, 'Back'); await click(page, 'Continue');
+  await fits('actions');
+  await click(page, 'Kit');
+  await fits('kit');
+});
+
+test('breakers restore power and the game resumes after a reload', async ({ page }) => {
+  const at = gameOn('intake', { x: 13, y: 10, facing: 'south' });
+  await seed(page, manual, { ...at, worlds: { intake: { ...at.worlds.intake!, enemies: [] } } });
+  await page.goto('/');
+  await click(page, 'Continue');
+  await click(page, 'Use breaker panel');
+  let state = startBreakers(5);
+  // Search every combination of presses for the one that works.
+  const answer = Array.from({ length: 16 }, (_, n) => [0, 1, 2, 3].filter(i => n >> i & 1))
+    .find(presses => presses.reduce((s, i) => throwBreaker(s, i), startBreakers(5)).every(Boolean))!;
+  for (const i of answer) {
+    await page.locator('#choices button').nth(i).click();
+    state = throwBreaker(state, i);
+  }
+  expect(state).toEqual([1, 1, 1, 1]);
+  await expect(page.locator(hint)).toContainText('Power returns');
+  await page.reload();
+  await click(page, 'Continue');
+  await expect(page.locator('#goal')).toContainText('blue pass');
+});
+
+test('the records puzzle can be worked out from the query terminal', async ({ page }) => {
+  const at = gameOn('archive', { x: 9, y: 7, facing: 'east' }, ['intake-power']);
+  await seed(page, manual, { ...at, worlds: { ...at.worlds, archive: { ...at.worlds.archive!, enemies: [] } } });
+  await page.goto('/');
+  await click(page, 'Continue');
+  await click(page, 'Use query terminal');
+  for (const name of ['doorlog', 'WHERE door', 'VAULT']) await click(page, name);
+  await expect(page.locator(hint)).toContainText("SELECT * FROM doorlog WHERE door = 'VAULT'");
+  const log = (await page.locator(hint).textContent())!;
+  const id = [...log.matchAll(/time (\S+), door VAULT, staff id (\d)/g)].map(m => [m[1], m[2]]).sort().at(-1)![1];
+  await click(page, 'New query');
+  for (const name of ['staff', 'WHERE id', id]) await click(page, name);
+  await expect(page.locator(hint)).toContainText('locker ' + vaultLocker(5));
+});
+
+test('combat, death and retry', async ({ page }) => {
+  const at = gameOn('landing', { x: 8, y: 7, facing: 'south', health: 1 });
+  const husk = { id: 'husk-test', kind: 'husk' as const, x: 8, y: 8, health: 14, lastSeen: { x: 8, y: 7 } };
+  await seed(page, manual, { ...at, worlds: { ...at.worlds, landing: { ...at.worlds.landing!, enemies: [husk] } } });
+  await page.goto('/');
+  await click(page, 'Continue');
+  await click(page, 'Attack Husk');
+  await expect(page.locator('.weapon')).toHaveAttribute('data-frame', 'idle');
+  await expect(page.locator(hint)).toContainText('You have died');
+  await click(page, 'Try this level again');
+  await expect(page.locator('#choices')).toHaveClass(/actions/);
+  await expect(page.locator('#values')).toContainText('Health 1/');
+});
+
+test('levelling up offers a choice before play continues', async ({ page }) => {
+  await seed(page, manual, { ...withPlayer(gameOn('landing'), { maxHealth: 45 }), perksDue: 1 });
+  await page.goto('/');
+  await click(page, 'Continue');
+  await expect(page.locator(hint)).toContainText('Choose an improvement');
+  await click(page, /Tougher/);
+  await expect(page.locator('#values')).toContainText('/57');
+});
+
+test('missing graphics, storage and 3D leave the game playable', async ({ page }) => {
+  await page.route('**/stbar.png', route => route.abort());
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = new Proxy(HTMLCanvasElement.prototype.getContext, {
+      apply: (f, self, args) => String(args[0]).startsWith('webgl') ? null : Reflect.apply(f, self, args) });
+    Storage.prototype.setItem = () => { throw new Error('blocked'); };
+  });
+  await page.goto('/');
+  await click(page, 'New game'); await click(page, 'Story'); await click(page, 'Continue');
+  await expect(page.locator('#status')).toBeVisible();
+  await expect(page.locator('#hud')).toBeHidden();
+  await expect(page.locator('#values')).toContainText('Health 40/40');
+  await click(page, 'Turn right');
+  await expect(page.getByRole('button', { name: 'Forward' })).toBeVisible();
+});
+
+test('reduced motion, contrast and large text persist', async ({ page }) => {
+  await seed(page, manual, gameOn('landing'));
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto('/');
+  await click(page, 'Settings'); await click(page, 'Display');
+  for (const name of ['High contrast off', 'Large text off', 'Reduced motion off', 'Highlight yellow']) await click(page, name);
+  await page.reload();
+  await click(page, 'Continue');
+  await expect(page.locator('html')).toHaveClass(/reduced/);
+  await expect(page.locator(hint)).toHaveCSS('font-size', '20px');
+  await expect(page.locator('nav')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+  expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([360, 640]);
+});

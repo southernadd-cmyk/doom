@@ -5,17 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hell Descent</title>
 </head>
-<body>
+<body class="at-title">
   <main>
     <h1 class="sr-only">Hell Descent</h1>
-    <div id="viewport" role="img" aria-label="First-person view of the industrial sector">
+    <div id="viewport" role="img" aria-label="First-person view">
       <img class="weapon" src="./assets/freedoom/sprites/pisga0.png" alt="">
     </div>
+    <svg id="logo" viewBox="0 0 640 250" aria-hidden="true">
+      <defs>
+        <linearGradient id="heat" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f4efe4"/><stop offset=".45" stop-color="#e8a33d"/><stop offset="1" stop-color="#7c1f10"/>
+        </linearGradient>
+      </defs>
+      <!-- The words fall down a shaft: each letter of the second line sits lower than the last. -->
+      <g fill="url(#heat)" stroke="#160a06" stroke-width="7" paint-order="stroke" stroke-linejoin="bevel" font-family="Impact, 'Arial Narrow Bold', 'Haettenschweiler', sans-serif">
+        <text x="22" y="100" font-size="112" textLength="250">HELL</text>
+        <g font-size="96">
+          <text x="180" y="172">D</text><text x="236" y="180">E</text><text x="286" y="188">S</text><text x="338" y="196">C</text>
+          <text x="392" y="204">E</text><text x="442" y="212">N</text><text x="502" y="220">T</text>
+        </g>
+      </g>
+      <path d="M590 6v196l-16 8 16 32 16-32-16-8" fill="#e8a33d" stroke="#e8a33d" stroke-width="5" stroke-linejoin="bevel"/>
+    </svg>
     <header hidden>
-      <h2>Industrial Sector</h2>
-      <span>Explore the corridors</span>
+      <h2 id="place"></h2>
+      <span id="goal"></span>
     </header>
-    <nav aria-label="Game actions" hidden>
+    <nav aria-label="Game actions">
       <p id="hint"></p>
       <div id="choices"></div>
       <span id="announcement" aria-live="polite" class="sr-only"></span>
