@@ -126,3 +126,33 @@ button.scanned, button:focus-visible {
 .weapon-flash { position:absolute; left:50%; bottom:35%; width:12%; max-height:18%; object-fit:contain; transform:translateX(-50%); image-rendering:pixelated; pointer-events:none; }
 .reduced .weapon-flash { display:none; }
 @media (prefers-reduced-motion: reduce) { .weapon-flash { display:none; } }
+
+/* Reserve the same control area across play, detail and settings panels. */
+nav {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: clamp(10rem, 30dvh, 18rem);
+  min-width: 0;
+}
+nav[hidden] { display: none; }
+#hint { min-height: 0; overflow: auto; align-content: center; }
+#choices {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  height: clamp(5rem, 13dvh, 8rem);
+}
+#choices.actions button:last-child { grid-column: auto; }
+#choices:is(.detail, .confirm) button { grid-column: 1 / -1; grid-row: 1 / -1; }
+#choices button { min-height: 0; min-width: 0; }
+@media (max-width: 650px) {
+  #choices:is(.settings, .pause, .speech, .display) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #choices button { font-size: clamp(.875rem, 3vw, 1.1rem); }
+  .large #choices button { font-size: clamp(1.125rem, 3.5vw, 1.5rem); }
+}
+@media (max-height: 480px) {
+  nav { height: clamp(7rem, 38dvh, 10rem); }
+  #choices { height: clamp(4.5rem, 19dvh, 6rem); }
+}
