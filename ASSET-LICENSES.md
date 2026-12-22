@@ -53,7 +53,7 @@ Paths below are relative to both upstream `graphics/` and local
 | Files | Count | Purpose |
 |---|---:|---|
 | stcfn033–096, stcfn121, stcfn123–125 | 68 | Complete small bitmap set listed in buildcfg.txt |
-| text/fontchars/font048–057, font065–090, font097–122 | 62 | Menu digits, uppercase and lowercase |
+| text/fontchars/font048–057, font065–090, font097–122 (local `src/assets/menu-font/`) | 62 | Menu digits, uppercase and lowercase |
 | m_skull1, m_skull2 | 2 | Selection cursor |
 | m_therml, m_thermm, m_thermr, m_thermo | 4 | Slider pieces and knob |
 | m_lsleft, m_lscntr, m_lsrght | 3 | Save slot frame |
@@ -94,4 +94,6 @@ public/assets/freedoom/CREDITS-MUSIC.
 
 The game recolours the coat in `sswva1` at run time to tell survivors apart; the file itself is unchanged.
 The Hell Descent names, story and maps are original to this project. The logo is an original
-arrangement of the Freedoom menu font glyphs listed above, recoloured.
+arrangement of the Freedoom menu font glyphs listed above, recoloured. The favicon and touch
+icon in `public/icons/` are the Freedoom `m_skull1` cursor, cropped and enlarged. `preview.jpg`
+is a screenshot of the title screen, so it contains Freedoom artwork.

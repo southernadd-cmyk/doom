@@ -1,6 +1,7 @@
 import metrics from '../content/menu-metrics.json';
 
-const base = import.meta.env.BASE_URL + 'assets/freedoom/graphics/text/fontchars/font';
+// Built into the script, so the menu never waits for its font to download.
+const files = import.meta.glob<string>('../assets/menu-font/*.png', { query: '?inline', import: 'default', eager: true });
 const kerning = Object.entries(metrics.kerning).map(([pair, by]) => [new RegExp(`^${pair}$`), by] as const);
 const glyphs = new Map<string, Promise<HTMLImageElement>>();
 
@@ -11,12 +12,15 @@ function glyph(letter: string) {
       const img = new Image();
       img.onload = () => resolve(img);
       img.onerror = reject;
-      img.src = `${base}${String(letter.charCodeAt(0)).padStart(3, '0')}.png`;
+      img.src = files[`../assets/menu-font/font${String(letter.charCodeAt(0)).padStart(3, '0')}.png`];
     });
     glyphs.set(letter, image);
   }
   return image;
 }
+
+/** Decodes every letter, so labels drawn afterwards appear in the font from their first frame. */
+export const loadLetters = () => Promise.allSettled([...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'].map(glyph));
 
 /** Left edge of each letter, following Freedoom's own menu text rules. */
 export function layout(text: string, widthOf: (letter: string) => number) {
