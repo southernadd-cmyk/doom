@@ -1,12 +1,22 @@
 const base = import.meta.env.BASE_URL + 'assets/freedoom/graphics/';
 
 export function updateStatusText(values: HTMLElement, player: { bullets: number; health: number; armour: number }) {
-  values.textContent = `Ammo ${player.bullets} · Health ${player.health}% · Armour ${player.armour}%`;
+  values.replaceChildren(...[['Health', `${player.health}%`], ['Armour', `${player.armour}%`], ['Ammo', String(player.bullets)], ['Weapon', 'Pistol']].map(([label, value]) => {
+    const item = document.createElement('span');
+    item.className = 'hud-value';
+    const name = document.createElement('span');
+    name.className = 'hud-label';
+    name.textContent = label + ' ';
+    const number = document.createElement('strong');
+    number.textContent = value;
+    item.append(name, number);
+    return item;
+  }));
 }
 
 export async function mountHud(bar: HTMLElement, values: HTMLElement, player: { bullets: number; health: number; armour: number }) {
   const { bullets: ammo, health, armour } = player;
-  values.textContent = `Ammo ${ammo} · Health ${health}% · Armour ${armour}%`;
+  updateStatusText(values, player);
   const response = await fetch(base + 'face-offsets.json');
   if (!response.ok) throw new Error('Missing portrait offsets');
   const offsets: Record<string, [number, number]> = await response.json();
