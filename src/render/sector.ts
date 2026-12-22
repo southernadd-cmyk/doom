@@ -45,37 +45,49 @@ export function mountSector(host: HTMLElement, grid: Grid, initial: RunState, en
     }
   }));
   scene.add(new T.HemisphereLight(0xc5d9df, 0x483b32, 1.5));
-  const textures = new Map<string,T.Texture>();
+  const textures = new Map<string, T.Texture>();
+  const enemySprites = new Map<string, T.Sprite>();
+  const effects = new Map<string, number>();
+  const previousHealth = new Map(enemies.map(enemy => [enemy.id, enemy.health]));
+  const reducedMotion = () => document.documentElement.classList.contains('reduced')
+    || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function align(sprite: T.Sprite) {
+    const image = sprite.material.map?.image as HTMLImageElement | undefined;
+    const height = sprite.scale.y;
+    sprite.scale.x = image?.height ? height * image.width / image.height : height * 0.67;
+  }
   function enemyTexture(name: string) {
     let texture = textures.get(name);
     if (!texture) {
-      texture = loader.load(import.meta.env.BASE_URL + 'assets/freedoom/sprites/' + name + '.png',draw);
+      texture = loader.load(import.meta.env.BASE_URL + 'assets/freedoom/sprites/' + name + '.png', loaded => {
+        for (const sprite of enemySprites.values()) {
+          if (sprite.material.map === loaded) align(sprite);
+        }
+        draw();
+      });
       texture.colorSpace = T.SRGBColorSpace;
       texture.magFilter = T.NearestFilter;
       texture.minFilter = T.NearestFilter;
-      textures.set(name,texture);
+      textures.set(name, texture);
     }
     return texture;
   }
-  const previousHealth = new Map(enemies.map(enemy => [enemy.id,enemy.health]));
-  const effects = new Map<string,number>();
-  const enemySprites = new Map<string, T.Sprite>();
+  function setFrame(sprite: T.Sprite, name: string, height: number) {
+    sprite.material.map = enemyTexture(name);
+    sprite.scale.y = height;
+    align(sprite);
+    draw();
+  }
   for (const enemy of enemies) {
-    for (const name of enemy.kind === 'guard' ? ['possh0','possi0','possl0'] : ['trooi0','trooj0','troom0']) enemyTexture(name);
-    const file = enemy.kind === 'guard' ? 'possa1.png' : 'trooa1.png';
-    const map = loader.load(import.meta.env.BASE_URL + 'assets/freedoom/sprites/' + file, texture => {
-      const image = texture.image as HTMLImageElement;
-      sprite.scale.set(2.1 * image.width / image.height, 2.1, 1);
-      draw();
-    });
-    map.colorSpace = T.SRGBColorSpace;
-    map.magFilter = T.NearestFilter;
-    map.minFilter = T.NearestFilter;
+    const guard = enemy.kind === 'guard';
+    for (const name of guard ? ['possa1','possh0','possi0','possl0'] : ['trooa1','trooi0','trooj0','troom0']) enemyTexture(name);
+    const alive = isAlive(enemy);
+    const map = enemyTexture(alive ? (guard ? 'possa1' : 'trooa1') : (guard ? 'possl0' : 'troom0'));
     const sprite = new T.Sprite(new T.SpriteMaterial({map, alphaTest: 0.5, depthTest: true, depthWrite: true}));
     sprite.center.set(0.5, 0);
-    sprite.scale.set(1.4, 2.1, 1);
+    sprite.scale.set(1.4, alive ? 2.1 : 0.45, 1);
+    align(sprite);
     sprite.position.set(enemy.x * TILE_SIZE, 0.02, enemy.y * TILE_SIZE);
-    sprite.visible = isAlive(enemy);
     scene.add(sprite);
     enemySprites.set(enemy.id, sprite);
   }
@@ -88,25 +100,19 @@ export function mountSector(host: HTMLElement, grid: Grid, initial: RunState, en
         const previous = previousHealth.get(enemy.id) ?? enemy.health;
         previousHealth.set(enemy.id,enemy.health);
         const guard = enemy.kind === 'guard';
-        const reduced = document.documentElement.classList.contains('reduced') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const setFrame = (name: string, height: number) => {
-          const map = enemyTexture(name);
-          sprite.material.map = map;
-          const image = map.image as HTMLImageElement | undefined;
-          sprite.scale.set(image?.height ? height * image.width / image.height : 1.4,height,1);
-          draw();
-        };
-        if (previous > enemy.health) {
+        const idle = guard ? 'possa1' : 'trooa1';
+        const corpse = guard ? 'possl0' : 'troom0';
+        const alive = isAlive(enemy);
+        if (previous !== enemy.health || reducedMotion()) {
           clearTimeout(effects.get(enemy.id));
-          if (!isAlive(enemy)) {
-            setFrame(guard ? 'possl0' : 'troom0',0.45);
-            if (!reduced) {
-              setFrame(guard ? 'possi0' : 'trooj0',1.5);
-              effects.set(enemy.id,window.setTimeout(() => setFrame(guard ? 'possl0' : 'troom0',0.45),150));
-            }
-          } else if (!reduced) {
-            setFrame(guard ? 'possh0' : 'trooi0',2.1);
-            effects.set(enemy.id,window.setTimeout(() => setFrame(guard ? 'possa1' : 'trooa1',2.1),120));
+          effects.delete(enemy.id);
+          setFrame(sprite, alive ? idle : corpse, alive ? 2.1 : 0.45);
+          if (previous > enemy.health && !reducedMotion()) {
+            setFrame(sprite, alive ? (guard ? 'possh0' : 'trooi0') : (guard ? 'possi0' : 'trooj0'), alive ? 2.1 : 1.5);
+            effects.set(enemy.id, window.setTimeout(() => {
+              effects.delete(enemy.id);
+              setFrame(sprite, alive ? idle : corpse, alive ? 2.1 : 0.45);
+            }, alive ? 120 : 150));
           }
         }
         sprite.visible = true;
@@ -121,8 +127,7 @@ export function mountSector(host: HTMLElement, grid: Grid, initial: RunState, en
     camera.position.copy(end);
     camera.lookAt(pose.targetX, 1.65, pose.targetZ);
     const to = camera.quaternion.clone();
-    const reduced = () => document.documentElement.classList.contains('reduced')
-      || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = reducedMotion;
     const moving = start.distanceToSquared(end) > 0.000001;
     const turning = from.angleTo(to) > 0.0001;
     if (!initialized || reduced() || (!moving && !turning)) {
