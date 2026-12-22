@@ -1,3 +1,5 @@
+import { hub, type HubVoice } from './hub';
+
 const key = 'hell-descent:voice:v1';
 type Identity = Pick<SpeechSynthesisVoice, 'name' | 'voiceURI' | 'lang'>;
 
@@ -14,14 +16,27 @@ function read(): Identity | undefined {
 export class Voices {
   private saved = read();
   private available: SpeechSynthesisVoice[] = [];
+  /** The player's choice in the hub, which replaces the one saved here. */
+  private shared: HubVoice | undefined;
+  follow(voice: HubVoice) { this.shared = voice; }
 
   refresh() {
+    if (hub) {
+      // The hub remembers a position as well as a name, so keep to its list and order.
+      const all = speechSynthesis.getVoices?.() ?? [], english = all.filter(v => /^en(-|$)/.test(v.lang) || /english/i.test(v.name));
+      this.available = english.length ? english : all.slice(0, 1);
+      return;
+    }
     this.available = (speechSynthesis.getVoices?.() ?? [])
       .filter(v => /^en(-|_|$)/i.test(v.lang))
       .sort((a, b) => a.name.localeCompare(b.name) || a.lang.localeCompare(b.lang));
   }
 
   get current() {
+    if (hub) {
+      const { name, index } = this.shared ?? { name: null, index: 0 }, list = this.available;
+      return list.find(v => v.name === name) ?? (name ? list[0] : list[index] ?? list[0]);
+    }
     const target = this.saved;
     if (!target) return undefined;
     const matches = this.available.filter(v => v.name === target.name && v.lang === target.lang);
@@ -30,6 +45,7 @@ export class Voices {
   }
 
   get label() {
+    if (hub) return this.current?.name ?? 'Browser default';
     if (!this.saved) return this.available.length ? 'Browser default' : 'Browser default · No English voices listed';
     const label = this.saved.name + ' (' + this.saved.lang + ')';
     return this.current ? label : label + ' unavailable · Using browser default';
@@ -37,6 +53,12 @@ export class Voices {
 
   step(direction: number) {
     if (!this.available.length) return;
+    if (hub) {
+      const count = this.available.length, index = (this.available.indexOf(this.current!) + direction + count) % count;
+      this.shared = { name: this.available[index].name, index };
+      hub.voiceChanged(this.shared);
+      return;
+    }
     const list = [undefined, ...this.available];
     const voice = list[(list.indexOf(this.current) + direction + list.length) % list.length];
     this.saved = voice && {name: voice.name, lang: voice.lang, voiceURI: voice.voiceURI};

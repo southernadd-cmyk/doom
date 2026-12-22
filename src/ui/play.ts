@@ -1,3 +1,4 @@
+import { hub } from '../hub';
 import { enemyInfo } from '../content/enemies';
 import { levels, type Fixture, type PersonId, type PuzzleId } from '../content/levels';
 import { people } from '../content/people';
@@ -44,6 +45,7 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
       { label: 'How to play', run: () => read(howToPlay, 'title', () => title(items.findIndex(i => i.label === 'How to play'))) },
       { label: 'Settings', run: () => menu.openSettings(() => title(items.findIndex(i => i.label === 'Settings'))) },
       { label: 'Credits', run: () => read(credits, 'title', () => title(items.findIndex(i => i.label === 'Credits'))) },
+      ...(hub ? [{ label: 'Exit to hub', run: hub.exit }] : []),
     ];
     menu.show({ id: 'title', title: 'Hell Descent', lettered: true, items, at });
   }
@@ -182,6 +184,7 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
       { label: 'Progress', run: () => read(progress(), 'detail', () => pause(3)) },
       { label: 'Restart level', run: () => menu.show({ id: 'sure', title: 'Go back to when you arrived here?', items: [{ label: 'Keep playing', run: () => pause(4) }, { label: 'Restart level', run: retry }] }) },
       { label: 'Save and quit', run: () => { saves.save(game); title(); } },
+      ...(hub ? [{ label: 'Exit to hub', spoken: 'Save and exit to hub', run: () => { saves.save(game); hub?.exit(); } }] : []),
     ] });
   }
   function progress(): string {
