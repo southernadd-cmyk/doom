@@ -156,3 +156,29 @@ nav[hidden] { display: none; }
   nav { height: clamp(7rem, 38dvh, 10rem); }
   #choices { height: clamp(4.5rem, 19dvh, 6rem); }
 }
+
+/* Keep label and focus geometry identical in every scan state. */
+#choices { gap: 4px; padding: 4px; }
+#choices button {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: .25em .45em;
+  border: 1px solid #62594d;
+  line-height: 1.15;
+  font-size: clamp(1rem, 1.55vw, 1.65rem);
+  overflow-wrap: normal;
+  hyphens: auto;
+}
+#choices button:is(.scanned, :focus-visible)::before {
+  inset: .2rem auto auto .2rem;
+  width: .55em;
+  height: .55em;
+}
+.large #choices button { font-size: clamp(1.125rem, 2vw, 2rem); }
+.contrast #choices button { border-color: white; }
+@media (max-width: 650px) {
+  #choices { gap: 2px; padding: 2px; }
+  #choices button { padding: .15em .2em; font-size: clamp(.875rem, 3vw, 1.1rem); overflow-wrap: anywhere; }
+  .large #choices button { font-size: clamp(1.125rem, 3.5vw, 1.5rem); }
+}
