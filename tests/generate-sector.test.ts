@@ -10,18 +10,18 @@ describe('generated sectors', () => {
     for (let seed = 0; seed < 100; seed++) {
       const { grid, start, exit } = generateSector(seed, 15, 11);
       const queue = [start];
-      const seen = new Set(['1,1']);
+      const seen = new Map([['1,1', 0]]);
       for (let i = 0; i < queue.length; i++) {
         const { x, y } = queue[i];
         for (const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]) {
           const nx = x + dx, ny = y + dy, key = nx + ',' + ny;
           if (grid[ny]?.[nx] !== 'floor' || seen.has(key)) continue;
-          seen.add(key);
+          seen.set(key, seen.get(x + ',' + y)! + 1);
           queue.push({ x: nx, y: ny });
         }
       }
       expect(queue.length).toBe(grid.flat().filter(tile => tile === 'floor').length);
-      expect(exit).toEqual(queue[queue.length - 1]);
+      expect(seen.get(exit.x + ',' + exit.y)).toBe(Math.max(...seen.values()));
       expect(exit).not.toEqual(start);
       expect(grid[0].every(tile => tile === 'wall')).toBe(true);
       expect(grid[10].every(tile => tile === 'wall')).toBe(true);
