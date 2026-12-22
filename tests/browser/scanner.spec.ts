@@ -11,9 +11,9 @@ async function start(page: Page, settings: Record<string, unknown>) {
 
 test('auto parking counts full loops, survives blur and consumes resume', async ({page}) => {
   await start(page, {interval: 1, parking: 'Auto', loops: 2, speech: false});
-  await page.clock.runFor(9000);
+  await page.clock.runFor(10000);
   await expect(page.locator('.scanned')).toHaveText('Forward');
-  await page.clock.runFor(7000);
+  await page.clock.runFor(8000);
   await expect(page.locator('#hint')).toContainText('parked');
   await page.evaluate(() => {
     window.dispatchEvent(new Event('blur'));

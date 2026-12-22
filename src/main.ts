@@ -7,13 +7,13 @@ import { starterSector } from './core/sector';
 import { isWalkable } from './core/grid';
 import { starterEnemies, resolveEncounterAction } from './core/encounter';
 import { enemyAt, enemyKinds } from './core/enemies';
-import { targetAhead } from './core/combat';
+import { attackAhead, targetAhead } from './core/combat';
 import './style.css';
 
 const status = document.querySelector<HTMLElement>('#status')!;
 const viewport = document.querySelector<HTMLElement>('#viewport')!;
 let state = resolveAction(createRun(0), starterSector, { type: 'look', direction: 'east' }).state;
-const enemies = starterEnemies();
+let enemies = starterEnemies();
 let sector: ReturnType<typeof mountSector> | undefined;
 try {
   sector = mountSector(viewport, starterSector, state, enemies);
@@ -32,6 +32,17 @@ function summary() {
     (exits.join(', ') || 'none') + '. Health ' + health + '%, armour ' + armour + '%, bullets ' + bullets + '.' + (target ? ' Enemy ahead: ' + enemyKinds[target.kind].name + '.' : '');
 }
 function play(action: Action) {
+  if (action.type === 'fire') {
+    const shot = attackAhead(state, starterSector, enemies);
+    state = shot.state;
+    enemies = shot.enemies;
+    sector?.update(state, enemies);
+    const description = shot.ok
+      ? enemyKinds[shot.target.kind].name + (shot.target.health === 0 ? ' defeated. ' : ' hit for ' + shot.damage + ' damage. ')
+      : shot.reason === 'no-target' ? 'No enemy ahead. ' : shot.reason === 'empty' ? 'Out of bullets. ' : 'Unable to fire. ';
+    viewport.setAttribute('aria-label', summary());
+    return description + summary();
+  }
   const result = resolveEncounterAction(state, starterSector, enemies, action);
   state = result.state;
   sector?.update(state, enemies);

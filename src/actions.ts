@@ -11,6 +11,7 @@ const choicesForPlay = [
   ['Turn right', { type: 'rotate', direction: 'right' }],
   ['Inspect', { type: 'inspect' }],
   ['Wait', { type: 'wait' }],
+  ['Fire pistol', { type: 'fire' }],
 ] as const satisfies readonly (readonly [string, Action])[];
 
 async function decorateHeading(heading: HTMLElement) {
