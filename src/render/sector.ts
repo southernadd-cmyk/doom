@@ -1,9 +1,10 @@
 import * as T from 'three';
 import { cameraPose, TILE_SIZE } from '../core/sector';
 import type { Grid } from '../core/grid';
+import { isAlive, type Enemy } from '../core/enemies';
 import type { RunState } from '../core/run-state';
 
-export function mountSector(host: HTMLElement, grid: Grid, initial: RunState) {
+export function mountSector(host: HTMLElement, grid: Grid, initial: RunState, enemies: readonly Enemy[] = []) {
   const renderer = new T.WebGLRenderer({ antialias: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -44,9 +45,35 @@ export function mountSector(host: HTMLElement, grid: Grid, initial: RunState) {
     }
   }));
   scene.add(new T.HemisphereLight(0xc5d9df, 0x483b32, 1.5));
+  const enemySprites = new Map<string, T.Sprite>();
+  for (const enemy of enemies) {
+    const file = enemy.kind === 'guard' ? 'possa1.png' : 'trooa1.png';
+    const map = loader.load(import.meta.env.BASE_URL + 'assets/freedoom/sprites/' + file, texture => {
+      const image = texture.image as HTMLImageElement;
+      sprite.scale.set(2.1 * image.width / image.height, 2.1, 1);
+      draw();
+    });
+    map.colorSpace = T.SRGBColorSpace;
+    map.magFilter = T.NearestFilter;
+    map.minFilter = T.NearestFilter;
+    const sprite = new T.Sprite(new T.SpriteMaterial({map, alphaTest: 0.5, depthTest: true, depthWrite: true}));
+    sprite.center.set(0.5, 0);
+    sprite.scale.set(1.4, 2.1, 1);
+    sprite.position.set(enemy.x * TILE_SIZE, 0.02, enemy.y * TILE_SIZE);
+    sprite.visible = isAlive(enemy);
+    scene.add(sprite);
+    enemySprites.set(enemy.id, sprite);
+  }
   let frame = 0;
   let initialized = false;
-  function update(state: RunState) {
+  function update(state: RunState, roster: readonly Enemy[] = enemies) {
+    for (const enemy of roster) {
+      const sprite = enemySprites.get(enemy.id);
+      if (sprite) {
+        sprite.visible = isAlive(enemy);
+        sprite.position.set(enemy.x * TILE_SIZE, 0.02, enemy.y * TILE_SIZE);
+      }
+    }
     cancelAnimationFrame(frame);
     const pose = cameraPose(state.player);
     const end = new T.Vector3(pose.x, 1.65, pose.z);

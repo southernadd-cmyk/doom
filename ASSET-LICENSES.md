@@ -66,3 +66,8 @@ records the spacing and first-matching character pair rules from
 overlap and apply the pair adjustment before placing the second character.
 The offsets are signed [left, top] values from buildcfg.txt for the ten controls.
 Keep accessible text labels and fall back to normal text for unsupported strings.
+
+## DM04d3 — enemy sprites
+
+- public/assets/freedoom/sprites/trooa1.png — upstream sprites/trooa1.png, revision cf61a5218bc958417d9a73151a2af5d4073ee62d, unmodified (blob SHA ca90dce5ec0a33cabe6148c314ce19d911f28e21).
+- Existing possa1.png reused for the Guard. Existing Freedoom licence and credits apply.
