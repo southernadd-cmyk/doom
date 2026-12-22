@@ -96,4 +96,4 @@ The game recolours the coat in `sswva1` at run time to tell survivors apart; the
 The Hell Descent names, story and maps are original to this project. The logo is an original
 arrangement of the Freedoom menu font glyphs listed above, recoloured. The favicon and touch
 icon in `public/icons/` are the Freedoom `m_skull1` cursor, cropped and enlarged. `preview.jpg`
-is a screenshot of the title screen, so it contains Freedoom artwork.
+and `cover.webp` are screenshots of the title screen, so they contain Freedoom artwork.

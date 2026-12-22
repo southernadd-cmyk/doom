@@ -1,5 +1,6 @@
 import { drawLogo, loadLetters } from './ui/lettering';
 import { GameAudio } from './audio/audio';
+import { hub } from './hub';
 import { levels } from './content/levels';
 import { objective, surroundings, threatReport, type Outcome } from './core/rules';
 import type { Game } from './core/state';
@@ -46,7 +47,7 @@ function present(game: Game, outcome?: Outcome) {
   goal.textContent = objective(game);
   viewport.setAttribute('aria-label', `Turn ${game.turn}. ${threatReport(game)} ${surroundings(game)}`);
 }
-void loadLetters().then(() => {
+void Promise.all([loadLetters(), hub?.ready]).then(() => {
   void drawLogo(document.querySelector<SVGSVGElement>('#logo')!);
   startGame(menu, {
     present,

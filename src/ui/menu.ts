@@ -1,4 +1,5 @@
 import { Voices } from '../voices';
+import { hub } from '../hub';
 import { letter } from './lettering';
 import { options, preferences, save, SwitchFilter } from '../scanner';
 
@@ -57,6 +58,7 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
     const speak = canSpeak && (test || (settings.speech && !native));
     announcement.textContent = speak ? '' : text;
     if (canSpeak) speechSynthesis.cancel();
+    hub?.hush();
     if (!speak || !text) return;
     const utterance = new SpeechSynthesisUtterance(text), voice = voices.current;
     utterance.rate = settings.rate;
@@ -79,6 +81,12 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
     utterance.onerror = () => { if (token === generation) announcement.textContent = text; finish(); };
     // Some browsers never report the end of speech, so scanning always recovers.
     if (hold) recovery = window.setTimeout(finish, Math.min(20000, 3000 + text.length * 80 / settings.rate));
+    const inHub = hub?.speak(text, reason => {
+      if (token !== generation) return;
+      if (reason !== 'ended') announcement.textContent = text;
+      finish();
+    });
+    if (inHub) { if (token === generation) hooks.speaking(true); return; }
     try { speechSynthesis.speak(utterance); }
     catch { announcement.textContent = text; finish(); }
   }
@@ -142,6 +150,7 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
     const values = options[key] as unknown[];
     (settings as Record<string, unknown>)[key] = values[(values.indexOf(settings[key]) + 1) % values.length];
     save(settings);
+    hub?.changed(key, settings[key]);
     applyDisplay();
   }
   const shown = (key: keyof Settings, unit = '') => { const v = settings[key]; return typeof v === 'boolean' ? (v ? 'on' : 'off') : v + unit; };
@@ -164,8 +173,9 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
       { label: 'Scan timing', run: () => group('group', 'Scan timing', [['interval', 'Interval', ' s'], ['filter', 'Filter', ' ms'], ['brake', 'Space brake'],
         ['parking', 'Parking'], ['loops', 'Auto loops'], ['wait', 'Wait for speech']], again(2)) },
       { label: 'Speech', run: () => openSpeech(again(3)) },
-      { label: 'Display', run: () => group('group', 'Display', [['highContrast', 'High contrast'], ['largeText', 'Large text'], ['reducedMotion', 'Reduced motion'], ['highlight', 'Highlight']], again(4)) },
-      { label: 'Sound and music', run: () => group('group', 'Sound', [['sound', 'Effects', '%'], ['music', 'Music', '%']], again(5)) },
+      // The hub sets the display for every game, and does not accept changes to it from one.
+      ...(hub ? [] : [{ label: 'Display', run: () => group('group', 'Display', [['highContrast', 'High contrast'], ['largeText', 'Large text'], ['reducedMotion', 'Reduced motion'], ['highlight', 'Highlight']], again(4)) }]),
+      { label: 'Sound and music', run: () => group('group', 'Sound', [['sound', 'Effects', '%'], ['music', 'Music', '%']], again(hub ? 4 : 5)) },
     ] });
   }
   let confirmed = () => {};
@@ -219,6 +229,18 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
   window.addEventListener('blur', () => { blurred = true; syncFocus(); });
   window.addEventListener('focus', () => { blurred = false; syncFocus(); });
   document.addEventListener('visibilitychange', syncFocus);
+  hub?.listen((patch, voice) => {
+    if (voice) voices.follow(voice);
+    const current = settings as Record<string, unknown>, changes = Object.entries(patch).filter(([key, value]) => current[key] !== value);
+    // The hub repeats itself when the page finishes loading. That must not restart the scan.
+    if (!changes.length) return;
+    Object.assign(settings, Object.fromEntries(changes));
+    applyDisplay();
+    instructions();
+    schedule();
+  });
+  // Leaving the hub's frame must not leave a voice talking over the hub.
+  window.addEventListener('pagehide', () => { if (canSpeak) speechSynthesis.cancel(); hub?.hush(); });
   applyDisplay();
   return { show, openSettings, get active() { return active; } };
 }

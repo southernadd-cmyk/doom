@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "hell-descent",
+  "title": "Hell Descent",
+  "description": "A turn-based Doom-style adventure RPG. Explore seven levels, solve puzzles and fight your way down.",
+  "version": "1.0",
+  "launchPath": "./",
+  "image": "icons/cover.webp",
+  "standalone": true,
+  "profileSaves": 1,
+  "hubs": { "switch": true, "benny": false }
+}

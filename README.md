@@ -32,6 +32,12 @@ Puzzle answers are seeded, so they change between games.
 Adding a level means adding an entry to `levels.ts`. The tests then check its shape, and a bot plays the whole
 campaign on each difficulty using only what the interface offers.
 
+## Switch Game Hub
+
+`public/hub.config.json` lists the game in the [hub](https://github.com/southernadd-cmyk/switch); setting `hubs.switch`
+to false takes it off again. Inside the hub, `src/hub.ts` follows the hub's scan, speech and display settings, keeps a
+separate save for each player and adds Exit to hub. Opened on its own, the game keeps its own settings and save.
+
 ## Working on it
 
 Node 22: `npm install`, `npm run dev`. Checks: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`,
