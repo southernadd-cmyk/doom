@@ -108,6 +108,8 @@ test('relative movement, rotation and inspection respect turn costs', async ({pa
   await expect(page.locator('#hint')).toContainText('Guard hit for');
   await expect(page.locator('#hint')).toContainText('Turn 1');
   await expect(page.locator('#hint')).toContainText('bullets 23');
+  await expect(page.locator('#values')).toContainText('Ammo 23');
+  await expect(page.locator('#hud img[src$="sttnum3.png"]')).toHaveCount(1);
 });
 
  test('combat defeats guard, rejects empty corridor shots and clears occupied tile', async ({page}) => {
