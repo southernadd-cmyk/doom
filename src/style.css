@@ -258,12 +258,13 @@ nav:has(#choices.detail) #choices {
 nav:has(#choices.detail) #choices button {
   grid-row: 1 / -1;
 }
-.large #hint { font-size: clamp(1rem, 1.7vw, 1.5rem); }
+.large #hint { font-size: clamp(1.25rem, 2.5vw, 2.5rem); }
+.contrast #hint { background: black; color: white; }
 @media (max-height: 480px) {
   #choices, nav:has(#choices.detail) #choices { height: 4rem; }
 }
 
 nav { grid-template-rows: 1.5rem auto; }
 #choices { grid-row: 2; }
-.large nav { grid-template-rows: 2rem auto; }
+.large nav { grid-template-rows: minmax(2rem, auto) auto; }
 nav:has(#choices.detail) #hint { min-height: 3rem; }
