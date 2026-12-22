@@ -86,3 +86,12 @@ button.scanned::before, button:focus-visible::before {
   button { min-height: 36px; }
   #hint { padding: .12em; }
 }
+
+#choices.settings, #choices.pause {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.settings button, .pause button { font-size: clamp(1rem, 1.4vw, 1.5rem); }
+@media (max-width: 650px) {
+  #choices.settings, #choices.pause { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
