@@ -60,3 +60,23 @@ describe('enemy phase', () => {
     expect(phase.enemies[1]).not.toMatchObject({x:2,y:1});
   });
 });
+
+describe('enemy awareness serialization', () => {
+  it('resumes the same search after a JSON round trip', () => {
+    const state = createRun(0);
+    const blocked: Grid = grid.map((row,y) => row.map((tile,x) => x === 2 && y === 1 ? 'wall' : tile));
+    const enemies = [{...spawnEnemy('a','guard',3,1),lastSeen:{x:3,y:2}}];
+    const restored = JSON.parse(JSON.stringify({state,enemies}));
+    expect(restored.enemies[0].lastSeen).toEqual({x:3,y:2});
+    const phase = resolveEnemyTurn(restored.state,blocked,restored.enemies);
+    expect(phase).toEqual(resolveEnemyTurn(state,blocked,enemies));
+    expect(phase.enemies[0].lastSeen).toBeUndefined();
+    expect(phase.state.player.health).toBe(state.player.health);
+  });
+  it('preserves enemies without awareness and dead enemies', () => {
+    const enemies = [spawnEnemy('a','guard',3,1), {...spawnEnemy('b','imp',4,1),health:0}];
+    const restored = JSON.parse(JSON.stringify(enemies));
+    expect(restored).toEqual(enemies);
+    expect(restored[0]).not.toHaveProperty('lastSeen');
+  });
+});
