@@ -31,7 +31,7 @@ test('switches alone reach manual mode, wrap through neutral and return', async 
   await page.clock.pauseAt(new Date(Date.now() + 1000));
   await page.goto('/');
   const selected = page.locator('.scanned');
-  await page.clock.runFor(14000);
+  await page.clock.runFor(16000);
   await expect(selected).toHaveText('Pause');
   await page.keyboard.press('Enter');
   await page.clock.runFor(4000);
@@ -95,4 +95,17 @@ test('relative movement, rotation and inspection respect turn costs', async ({pa
   await click('Back');
   await click('Wait');
   await expect(page.locator('#hint')).toContainText('Waited. Turn 3');
+});
+
+ test('switch scan fires at the guard and spends exactly one bullet', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('hell-descent:scanner:v1',JSON.stringify({speech:false,interval:1})));
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now()+1000));
+  await page.goto('/');
+  await page.clock.runFor(7000);
+  await expect(page.locator('.scanned')).toHaveText('Fire pistol');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#hint')).toContainText('Guard hit for');
+  await expect(page.locator('#hint')).toContainText('Turn 1');
+  await expect(page.locator('#hint')).toContainText('bullets 23');
 });
