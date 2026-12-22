@@ -50,3 +50,16 @@ test('inspection expands reading space without resizing the scene', async ({page
   await expect(page.locator('#choices')).toHaveClass('actions');
   expect(await viewport.boundingBox()).toEqual(sceneBefore);
 });
+
+test('keyboard focus remains visible without covering action labels', async ({page}) => {
+  await page.setViewportSize({width: 844, height: 390});
+  await page.goto('/');
+  const button = page.getByRole('button', {name: 'Turn right', exact: true});
+  const before = await button.boundingBox();
+  await page.keyboard.press('Tab');
+  await button.focus();
+  await expect(button).toHaveCSS('text-decoration-line', 'underline');
+  await expect(button).toHaveCSS('outline-style', 'solid');
+  expect(await button.evaluate(el => getComputedStyle(el, '::before').display)).toBe('none');
+  expect(await button.boundingBox()).toEqual(before);
+});

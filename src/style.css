@@ -214,3 +214,20 @@ nav:has(#choices.detail) #choices button {
   nav:has(#choices.detail) #choices { height: 2.5rem; }
   nav:has(#choices.detail) #hint { padding-block: .2rem; }
 }
+
+/* A stable inset outline and underline identify the active choice without
+   placing a decorative sprite over wrapped labels. */
+#choices button:is(.scanned, :focus-visible)::before {
+  display: none;
+}
+#choices button:is(.scanned, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: .16em;
+  text-decoration-thickness: .1em;
+}
+@media (forced-colors: active) {
+  #choices button:is(.scanned, :focus-visible) {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+}

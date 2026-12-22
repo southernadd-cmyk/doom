@@ -73,6 +73,7 @@ test('native keyboard navigation restores the invoking button', async ({page}) =
 });
 
 test('relative movement, rotation and inspection respect turn costs', async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('hell-descent:scanner:v1', JSON.stringify({automatic:false,speech:false})));
   await page.goto('/');
   const click = (name: string) => page.getByRole('button', {name, exact:true}).click();
   await click('Forward');
