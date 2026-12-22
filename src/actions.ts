@@ -27,7 +27,7 @@ async function decorateHeading(heading: HTMLElement) {
   heading.replaceChildren(...glyphs);
 }
 
-export function mountActions(play: (action: Action) => string, summary: () => string) {
+export function mountActions(play: (action: Action) => { spoken: string; feedback: string }, summary: () => string) {
   const header = document.querySelector('header')!;
   const nav = document.querySelector('nav')!;
   const choices = document.querySelector<HTMLElement>('#choices')!;
@@ -60,6 +60,7 @@ export function mountActions(play: (action: Action) => string, summary: () => st
   let waiting = false;
   let panel: 'actions' | 'pause' | 'detail' | 'confirm' | 'settings' | 'speech' | 'display' = 'actions';
   let detail = '';
+  let feedback = '';
   let returnTo: 'actions' | 'pause' | 'speech' = 'actions';
   let returnIndex = 0;
   let previous = -1;
@@ -72,7 +73,7 @@ export function mountActions(play: (action: Action) => string, summary: () => st
     timer = window.setTimeout(next, settings.interval * 1000);
   }
 
-  function announce(text: string, test = false) {
+  function announce(text: string, test = false, outcome = false) {
     const token = ++generation;
     clearTimeout(recovery);
     waiting = false;
@@ -90,7 +91,7 @@ export function mountActions(play: (action: Action) => string, summary: () => st
     utterance.onerror = () => {
       if (token === generation) announcement.textContent = text;
     };
-    if (settings.wait && panel !== 'detail') {
+    if ((settings.wait || outcome) && panel !== 'detail') {
       waiting = true;
       const finish = () => {
         if (generation !== token || !waiting) return;
@@ -115,6 +116,12 @@ export function mountActions(play: (action: Action) => string, summary: () => st
   }
 
   function instructions() {
+    if (panel === 'actions') {
+      hint.textContent = parked ? 'Scan parked · Enter to resume' + (feedback ? ' · ' + feedback : '') : feedback;
+      hint.hidden = !hint.textContent;
+      return;
+    }
+    hint.hidden = false;
     if (panel === 'confirm') {
       hint.textContent = 'Press Space to start two-switch scanning. Enter cancels.';
       return;
@@ -221,10 +228,23 @@ export function mountActions(play: (action: Action) => string, summary: () => st
     } else if (panel === 'actions') {
       previous = index;
       if (index === choicesForPlay.length) {
+        feedback = '';
         panel = 'pause';
         render();
       } else {
-        describe(play(choicesForPlay[index][1]), 'actions', index);
+        const action = choicesForPlay[index][1];
+        const result = play(action);
+        if (action.type === 'inspect') {
+          feedback = '';
+          describe(result.spoken, 'actions', index);
+        } else {
+          feedback = result.feedback;
+          active = index;
+          buttons.forEach((button, i) => button.classList.toggle('scanned', !native && !parked && i === active));
+          instructions();
+          announce(result.spoken + (parked ? ' Scan parked. Enter to resume.' : ''), false, true);
+          schedule();
+        }
       }
     } else if (panel === 'detail') {
       panel = returnTo;

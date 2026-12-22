@@ -61,7 +61,7 @@ function play(action: Action) {
       ? enemyKinds[shot.target.kind].name + (shot.target.health === 0 ? ' defeated. ' : ' hit for ' + shot.damage + ' damage. ' + shot.target.health + ' health remaining. ')
       : shot.reason === 'no-target' ? 'No enemy ahead. ' : shot.reason === 'empty' ? 'Out of bullets. ' : 'Unable to fire. ';
     viewport.setAttribute('aria-label', summary());
-    return description + response + summary();
+    return { spoken: description + response + summary(), feedback: (description + response).trim() };
   }
   const result = resolveEncounterAction(state, starterSector, enemies, action);
   state = result.state;
@@ -73,7 +73,7 @@ function play(action: Action) {
     action.type === 'rotate' ? 'Turned ' + action.direction + '. ' :
     action.type === 'wait' ? 'Waited. ' : '' : 'Movement blocked. ') + response + summary();
   viewport.setAttribute('aria-label', summary());
-  return description;
+  return { spoken: description, feedback: (result.ok ? response : 'Movement blocked. ' + response).trim() };
 }
 viewport.setAttribute('aria-label', summary());
 mountActions(play, summary);

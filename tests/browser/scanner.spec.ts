@@ -26,21 +26,22 @@ test('auto parking counts full loops, survives blur and consumes resume', async 
   await expect(page.locator('.scanned')).toHaveText('Forward');
 });
 
-test('chosen parking follows narration, filtering covers release and panel changes', async ({page}) => {
-  await start(page, {filter: 300, parking: 'Chosen'});
+test('chosen parking consumes resume and filters repeated input after release', async ({page}) => {
+  await start(page, {filter: 300, parking: 'Chosen', speech: false});
   await page.clock.runFor(2000);
   await page.keyboard.down('Enter');
   await page.clock.runFor(1000);
   await page.keyboard.up('Enter');
   await page.clock.runFor(200);
   await page.keyboard.press('Enter');
-  await expect(page.locator('.scanned')).toHaveText('Back');
+  await expect(page.locator('.scanned')).toHaveCount(0);
+  await expect(page.locator('#hint')).toContainText('parked');
+  await expect(page.locator('#viewport')).toHaveAttribute('aria-label', /Turn 1\./);
   await page.clock.runFor(100);
   await page.keyboard.press('Enter');
-  await expect(page.locator('#hint')).toContainText('parked');
-  await page.clock.runFor(300);
-  await page.keyboard.press('Enter');
   await expect(page.locator('.scanned')).toHaveText('Forward');
+  await expect(page.locator('#hint')).not.toContainText('parked');
+  await expect(page.locator('#viewport')).toHaveAttribute('aria-label', /Turn 1\./);
 });
 
 test('settings survive reload and invalid values fall back independently', async ({page}) => {
