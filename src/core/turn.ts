@@ -6,6 +6,7 @@ export type Action =
   | { type: 'look'; direction: Facing }
   | { type: 'step'; direction: 'forward' | 'back' }
   | { type: 'rotate'; direction: 'left' | 'right' }
+  | { type: 'fire' }
   | { type: 'wait' }
   | { type: 'inspect' };
 export type ActionResult =
