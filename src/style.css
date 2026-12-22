@@ -193,3 +193,24 @@ nav[hidden] { display: none; }
 .hud-label { font-size: .75em; text-transform: uppercase; }
 .hud-value strong { font-size: 1.1em; }
 #hud { border-top: 1px solid #79654d; }
+
+/* Action results need reading space, not a two-row Back button.
+   Keep the outer panel height unchanged so the camera never jumps. */
+nav:has(#choices.detail) #choices {
+  height: clamp(2.75rem, 7dvh, 4rem);
+  grid-template-rows: minmax(0, 1fr);
+}
+nav:has(#choices.detail) #hint {
+  text-align: left;
+  padding: .35rem clamp(.6rem, 2vw, 1.5rem);
+  align-content: start;
+  line-height: 1.3;
+  scrollbar-gutter: stable;
+}
+nav:has(#choices.detail) #choices button {
+  grid-row: 1;
+}
+@media (max-height: 480px) {
+  nav:has(#choices.detail) #choices { height: 2.5rem; }
+  nav:has(#choices.detail) #hint { padding-block: .2rem; }
+}
