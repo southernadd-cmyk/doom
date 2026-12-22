@@ -16,7 +16,7 @@ let state = resolveAction(createRun(0), starterSector, { type: 'look', direction
 const enemies = starterEnemies();
 let sector: ReturnType<typeof mountSector> | undefined;
 try {
-  sector = mountSector(viewport, starterSector, state);
+  sector = mountSector(viewport, starterSector, state, enemies);
 } catch {
   viewport.hidden = true;
   status.classList.remove('sr-only');
@@ -34,7 +34,7 @@ function summary() {
 function play(action: Action) {
   const result = resolveEncounterAction(state, starterSector, enemies, action);
   state = result.state;
-  sector?.update(state);
+  sector?.update(state, enemies);
   const description = (result.ok ? action.type === 'step' ? 'Moved ' + action.direction + '. ' :
     action.type === 'rotate' ? 'Turned ' + action.direction + '. ' :
     action.type === 'wait' ? 'Waited. ' : '' : 'Movement blocked. ') + summary();
