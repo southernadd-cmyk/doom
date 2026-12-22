@@ -260,7 +260,7 @@ export function mountActions(play: (action: Action) => string, summary: () => st
       }
     } else if (panel === 'pause' && index !== 0) {
       if (index === 5) {
-        describe('Industrial sector. Reach the sealed door. Guard ahead, ammunition left, medical kit right. Health 100%, armour 0%, 50 bullets.', 'pause', index);
+        describe(summary(), 'pause', index);
         return;
       }
       if (index >= 2) {
