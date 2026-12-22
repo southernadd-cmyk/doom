@@ -12,6 +12,8 @@ test('the title screen is accessible and offers a new game', async ({ page }) =>
   await page.goto('/');
   await expect(page.locator('#viewport canvas')).toBeVisible();
   await expect(page.locator('#choices button')).toHaveText(['New game', 'How to play', 'Settings', 'Credits']);
+  await expect(page.locator('#choices .lettered .normal:visible')).toHaveCount(4);
+  await expect(page.locator('#logo image')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await click(page, 'New game');
   await click(page, 'Story');
@@ -19,6 +21,14 @@ test('the title screen is accessible and offers a new game', async ({ page }) =>
   await click(page, 'Continue');
   await expect(page.locator('#hud canvas')).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+});
+
+test('high contrast shows the title choices as plain text', async ({ page }) => {
+  await seed(page, { ...manual, highContrast: true });
+  await page.goto('/');
+  await expect(page.locator('#choices .lettered')).toHaveCount(4);
+  await expect(page.locator('#choices canvas:visible')).toHaveCount(0);
+  expect((await page.getByText('How to play').boundingBox())!.width).toBeGreaterThan(50);
 });
 
 test('no screen scrolls the page at supported sizes', async ({ page }) => {

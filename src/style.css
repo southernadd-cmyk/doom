@@ -55,6 +55,7 @@ nav:has(.detail) #hint { text-align: left; }
 
 /* Title: the live scene behind, a stacked list in front */
 #logo { grid-area: 1 / 1 / -1 / -1; position: absolute; z-index: 3; top: 3dvh; left: 50%; transform: translateX(-50%); width: min(76vw, 82dvh); max-height: 40dvh; filter: drop-shadow(0 6px 10px #000c); }
+#logo image { image-rendering: pixelated; }
 .at-title #viewport::after { content: ''; position: absolute; inset: 0; background: radial-gradient(#0002 10%, #000b 90%); }
 .at-title section { display: none; }
 .at-title nav { grid-area: 1 / 1 / -1 / -1; position: absolute; inset: 42dvh 0 0; z-index: 3; background: none; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: start; gap: .5rem; }
@@ -63,7 +64,7 @@ nav:has(.detail) #hint { text-align: left; }
 }
 .at-title nav:has(.reading) #hint { order: 0; text-align: left; }
 .at-title #choices {
-  height: auto; flex: 0 0 auto; background: none; gap: .15rem; grid-template: none; grid-auto-rows: minmax(2.4rem, 7dvh); width: min(92vw, 30rem);
+  height: auto; flex: 0 0 auto; background: none; gap: .15rem; grid-template: none; grid-auto-rows: minmax(2.4rem, 7dvh); width: min(92vw, 36rem);
 }
 .at-title #choices button {
   position: relative; background: none; border: 0; font-size: clamp(1.3rem, 4.2dvh, 2.4rem); letter-spacing: .04em;
@@ -73,6 +74,20 @@ nav:has(.detail) #hint { text-align: left; }
 .at-title #choices button:is(.scanned, :focus-visible)::before {
   content: ''; position: absolute; left: .2rem; top: 50%; width: 1.5em; height: 1.4em; transform: translateY(-50%);
   background: url('/assets/freedoom/graphics/m_skull1.png') center / contain no-repeat; image-rendering: pixelated;
+}
+/* Freedoom lettering, at whole multiples of its 15 pixel height. The real text stays for screen readers. */
+#choices { --zoom: 3; }
+#choices .lettered canvas { width: calc(var(--w) * var(--zoom) * 1px); height: calc(15px * var(--zoom)); filter: drop-shadow(0 2px 0 #000c); }
+#choices .lettered span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#choices .lettered:is(.scanned, :focus-visible) .normal, #choices .lettered:not(.scanned, :focus-visible) .lit { display: none; }
+.at-title #choices .lettered { padding-block: 0; }
+.at-title #choices .lettered:is(.scanned, :focus-visible) { border-bottom: 3px solid var(--highlight); }
+.contrast #choices .lettered canvas { display: none; }
+.contrast #choices .lettered span { position: static; width: auto; height: auto; clip-path: none; white-space: normal; overflow: visible; }
+@media (max-width: 650px), (max-height: 700px) { #choices { --zoom: 2; } }
+@media (forced-colors: active) {
+  #choices .lettered canvas { display: none; }
+  #choices .lettered span { position: static; width: auto; height: auto; clip-path: none; white-space: normal; overflow: visible; }
 }
 /* Settings have up to eight choices, too many for one readable stack. */
 .at-title #choices:is(.settings, .group) { grid-template-columns: 1fr 1fr; width: min(96vw, 56rem); }

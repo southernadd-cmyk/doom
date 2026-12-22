@@ -1,4 +1,5 @@
 import { Voices } from '../voices';
+import { letter } from './lettering';
 import { options, preferences, save, SwitchFilter } from '../scanner';
 
 export interface Item { readonly label: string; readonly spoken?: string; readonly run: () => void }
@@ -15,6 +16,8 @@ export interface Panel {
   readonly say?: string;
   /** Hold the scan until this has been spoken. */
   readonly important?: boolean;
+  /** Draw the choices in the Freedoom menu font. */
+  readonly lettered?: boolean;
 }
 export type Settings = ReturnType<typeof preferences>;
 
@@ -102,6 +105,7 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
     highlight(-1);
   }
   function show(to: Panel) {
+    const label = (button: HTMLButtonElement, text: string) => { if (to.lettered) void letter(button, text); else button.textContent = text; };
     const same = to.id === panel.id && to.items.length === panel.items.length;
     panel = to;
     loops = 0;
@@ -109,12 +113,12 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
     choices.className = to.id + (to.text ? ' reading' : '');
     if (same) {
       // Keep the same buttons, so native focus and the layout both hold still.
-      buttons.forEach((button, i) => { button.textContent = to.items[i].label; });
+      buttons.forEach((button, i) => { label(button, to.items[i].label); });
     } else {
       buttons = to.items.map((item, i) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = item.label;
+        label(button, item.label);
         button.onclick = () => { hooks.input(); choose(i); };
         return button;
       });

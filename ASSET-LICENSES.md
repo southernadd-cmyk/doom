@@ -60,7 +60,7 @@ Paths below are relative to both upstream `graphics/` and local
 | pause | 1 | Pause graphic |
 
 Freedoom builds menu labels from individual glyphs. Use the three-digit decimal
-character code in each filename. For the 15-pixel menu font, `menu-metrics.json`
+character code in each filename. For the 15-pixel menu font, `src/content/menu-metrics.json`
 records the spacing and first-matching character pair rules from
 [textgen and config.py](https://github.com/freedoom/freedoom/tree/cf61a5218bc958417d9a73151a2af5d4073ee62d/graphics/text). Advance by glyph width minus
 overlap and apply the pair adjustment before placing the second character.
@@ -93,4 +93,5 @@ public/assets/freedoom/CREDITS-MUSIC.
 - `music/` (9, upstream folder `musics/`): d_dm2int, d_e1m2, d_e1m9, d_e2m2, d_e2m6, d_e3m3, d_e3m8, d_read_m, d_victor
 
 The game recolours the coat in `sswva1` at run time to tell survivors apart; the file itself is unchanged.
-The Hell Descent logo, names, story and maps are original to this project.
+The Hell Descent names, story and maps are original to this project. The logo is an original
+arrangement of the Freedoom menu font glyphs listed above, recoloured.

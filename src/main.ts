@@ -1,3 +1,4 @@
+import { drawLogo } from './ui/lettering';
 import { GameAudio } from './audio/audio';
 import { levels } from './content/levels';
 import { objective, surroundings, threatReport, type Outcome } from './core/rules';
@@ -45,6 +46,7 @@ function present(game: Game, outcome?: Outcome) {
   goal.textContent = objective(game);
   viewport.setAttribute('aria-label', `Turn ${game.turn}. ${threatReport(game)} ${surroundings(game)}`);
 }
+void drawLogo(document.querySelector<SVGSVGElement>('#logo')!);
 startGame(menu, {
   present,
   music: name => audio.music(name),
