@@ -9,6 +9,7 @@ import { isWalkable } from './core/grid';
 import { starterEnemies, resolveEncounterAction } from './core/encounter';
 import { enemyAt, enemyKinds } from './core/enemies';
 import { attackAhead, targetAhead } from './core/combat';
+import { resolveEnemyTurn } from './core/enemy-turn';
 import './style.css';
 
 const status = document.querySelector<HTMLElement>('#status')!;
@@ -39,28 +40,38 @@ function refreshHud() {
   if (updateHud) updateHud(state.player);
   else updateStatusText(values,state.player);
 }
+function enemyPhase(previousTurn: number) {
+  if (state.turn === previousTurn) return '';
+  const phase = resolveEnemyTurn(state, starterSector, enemies);
+  state = phase.state;
+  enemies = phase.enemies;
+  return phase.messages.length ? phase.messages.join(' ') + ' ' : '';
+}
 function play(action: Action) {
+  const previousTurn = state.turn;
   if (action.type === 'fire') {
     const shot = attackAhead(state, starterSector, enemies);
     state = shot.state;
     enemies = shot.enemies;
     if (shot.ok) weapon.fire();
+    const response = enemyPhase(previousTurn);
     refreshHud();
     sector?.update(state, enemies);
     const description = shot.ok
       ? enemyKinds[shot.target.kind].name + (shot.target.health === 0 ? ' defeated. ' : ' hit for ' + shot.damage + ' damage. ' + shot.target.health + ' health remaining. ')
       : shot.reason === 'no-target' ? 'No enemy ahead. ' : shot.reason === 'empty' ? 'Out of bullets. ' : 'Unable to fire. ';
     viewport.setAttribute('aria-label', summary());
-    return description + summary();
+    return description + response + summary();
   }
   const result = resolveEncounterAction(state, starterSector, enemies, action);
   state = result.state;
   if (result.ok && action.type === 'step') weapon.step();
+  const response = enemyPhase(previousTurn);
   refreshHud();
   sector?.update(state, enemies);
   const description = (result.ok ? action.type === 'step' ? 'Moved ' + action.direction + '. ' :
     action.type === 'rotate' ? 'Turned ' + action.direction + '. ' :
-    action.type === 'wait' ? 'Waited. ' : '' : 'Movement blocked. ') + summary();
+    action.type === 'wait' ? 'Waited. ' : '' : 'Movement blocked. ') + response + summary();
   viewport.setAttribute('aria-label', summary());
   return description;
 }
