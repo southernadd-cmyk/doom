@@ -8,6 +8,13 @@ const choices = {
   wait: [false, true],
   automatic: [true, false],
   speech: [true, false],
+  rate: [1, 1.25, 1.5, 2, 0.5, 0.75],
+  pitch: [1, 1.25, 1.5, 0.5, 0.75],
+  volume: [100, 25, 50, 75],
+  highContrast: [false, true],
+  largeText: [false, true],
+  reducedMotion: [false, true],
+  highlight: ["yellow", "cyan", "white", "pink"],
 };
 
 type Preferences = { [K in keyof typeof choices]: typeof choices[K][number] };
