@@ -2,16 +2,17 @@
 :root { --highlight: #ffdb55; --bar: #110f0d; --line: #79654d; }
 body { margin: 0; background: #141516; color: white; font: bold 1rem/1.4 system-ui, sans-serif; }
 [hidden] { display: none !important; }
-main { position: relative; height: 100dvh; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; overflow: hidden; }
+main { position: relative; height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto; overflow: hidden; }
 p { margin: 0; }
 .sr-only, .summary {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap; padding: 0;
 }
-#status:not(.sr-only) { grid-row: 1; align-self: center; text-align: center; padding: 1rem; }
+#status:not(.sr-only) { grid-area: 1 / 1; align-self: end; z-index: 1; text-align: center; padding: .5rem 1rem; }
+body:not(.at-title) #status { position: absolute; clip-path: inset(50%); }
 
 /* Scene */
-#viewport { grid-row: 1; position: relative; overflow: hidden; }
+#viewport { grid-area: 1 / 1; position: relative; overflow: hidden; }
 canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 .weapon, .weapon-flash {
   position: absolute; left: 50%; transform: translateX(-50%); image-rendering: pixelated; pointer-events: none; object-fit: contain;
@@ -25,6 +26,19 @@ header {
 }
 h2 { margin: 0; font-size: clamp(1.05rem, 2vw, 1.8rem); line-height: 1.2; }
 header span { color: #ffdb91; }
+
+/* Map: over the scene when asked for, or in place of it without 3D */
+#map { display: none; grid-area: 1 / 1; z-index: 1; width: 100%; height: 100%; min-height: 0; padding: clamp(3rem, 9dvh, 5.5rem) 1rem 1rem; background: #100f0ee8; }
+:is(.flat:not(.at-title) main, main:has(.map)) #map { display: block; }
+.flat #map { padding-bottom: 4.5rem; }
+header { z-index: 2; }
+nav:has(.map) #hint { position: static; }
+#map .wall { fill: #6d6255; } #map .floor { fill: #2b2724; }
+#map .door { fill: #e8a33d; } #map .locked { fill: #ff7a5c; } #map .water { fill: #3f7fae; }
+#map .item { fill: #8fd18b; } #map .foe { fill: #ff5a45; stroke: #fff; stroke-width: .6; }
+#map .you { fill: var(--highlight); stroke: #000; stroke-width: .6; }
+#map text { text-anchor: middle; font-family: system-ui, sans-serif; font-weight: 700; }
+#map .mark { font-size: 8px; fill: #fff; } #map .room { font-size: 4.6px; fill: #ffe5b6; paint-order: stroke; stroke: #100f0e; stroke-width: 1.4; stroke-linejoin: round; }
 
 /* Controls */
 nav { grid-row: 2; position: relative; background: var(--bar); border-top: 1px solid var(--line); min-width: 0; }
@@ -133,3 +147,9 @@ section { grid-row: 3; background: #191919; }
   .at-title #choices { grid-template-columns: 1fr 1fr; width: min(96vw, 44rem); }
   .at-title #choices button { font-size: 1.15rem; }
 }
+/* Place names are longer than other choices, so the list of them gets more room. */
+body:not(.at-title) #choices.travel { height: clamp(8.5rem, 26dvh, 13rem); }
+#choices.travel button { font-size: clamp(.8rem, 1.35vw, 1.3rem); }
+.large #choices.travel button { font-size: clamp(1rem, 1.7vw, 1.7rem); }
+@media (max-width: 650px) { body:not(.at-title) #choices.travel { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, minmax(0, 1fr)); height: clamp(12rem, 36dvh, 18rem); } .large body:not(.at-title) #choices.travel { height: clamp(18rem, 56dvh, 24rem); } #map .room { display: none; } #map { padding-inline: .3rem; } }
+@media (max-height: 480px) and (min-width: 651px) { .large body:not(.at-title) #choices.travel { height: 11.5rem; } }

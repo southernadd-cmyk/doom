@@ -1,6 +1,7 @@
 import { drumBlast, enemyInfo } from '../content/enemies';
 import { levels, passNames, type Fixture, type LevelId, type PersonId, type Pickup } from '../content/levels';
 import { people } from '../content/people';
+import { inWords, roomAt } from '../content/rooms';
 import { ammoKinds, weaponInfo, type AmmoKind, type WeaponId } from '../content/weapons';
 import { facingTowards, findPath, gap, headings, isWalkable, offsets, relativeFacing, type Facing, type Grid, type Point, type Tile } from './grid';
 import { hasLineOfSight, visibleCells } from './visibility';
@@ -115,11 +116,21 @@ export function fixtureName(fixture: Fixture): string {
     case 'bore': return 'Bore seal';
   }
 }
+/** Names a closed door after the room beyond it, which is whichever side is further by the given measure. */
+export function doorName(game: Game, p: Point, distance: (side: Point) => number = side => gap(side, game.player)): string {
+  const thing = thingAt(game.level, p.x, p.y);
+  if (thing?.type !== 'door') return 'door';
+  const sides = headings.map(h => ({ x: p.x + offsets[h][0], y: p.y + offsets[h][1] })).filter(side => roomAt(game.level, side.x, side.y));
+  const beyond = sides.reduce((a, b) => distance(b) > distance(a) ? b : a);
+  const locked = !!thing.flag && !hasFlag(game, thing.flag);
+  return (locked ? 'locked door' : 'door') + ' to ' + inWords(roomAt(game.level, beyond.x, beyond.y)!)
+    + (thing.pass && !game.player.passes.includes(thing.pass) ? ', needs the ' + passNames[thing.pass] : '');
+}
 export function describeTile(game: Game, p: Point): string {
   const enemy = enemyAt(game, p.x, p.y);
   if (enemy) return enemyInfo(enemy.kind).name;
   const thing = thingAt(game.level, p.x, p.y), closed = tileAt(game, p.x, p.y) === 'wall';
-  if (thing?.type === 'door' && closed) return thing.pass ? 'door for the ' + passNames[thing.pass] : thing.flag ? 'locked door' : 'door';
+  if (thing?.type === 'door' && closed) return doorName(game, p);
   if (thing?.type === 'secret' && closed) return worldOf(game).hinted.includes(cellIndex(game.level, p.x, p.y)) ? 'loose panel' : 'wall';
   if (thing?.type === 'flood' && !hasFlag(game, thing.flag)) return 'deep water';
   const fixture = fixtureAt(game, p.x, p.y);
@@ -132,14 +143,21 @@ export function objective(game: Game): string {
   const has = (id: 'blue' | 'amber' | 'red') => game.player.passes.includes(id);
   if (game.finished) return 'The bore is sealed. You made it.';
   if (!hasFlag(game, 'intake-power')) return 'Restore power at the breaker panel, then take the lift.';
-  if (!has('blue')) return game.level === 'pumps' && !hasFlag(game, 'pumps-drained')
-    ? 'Set the valves to drain the flooded hall and reach the blue pass.' : 'Find the blue pass in the Pump Halls.';
-  if (!has('amber')) return hasFlag(game, 'vault-card') ? 'Open the vault in Records and take the amber pass.' : 'Find whose locker holds the vault card in Records.';
-  if (!has('red')) return 'Cast the red pass at the furnace in the Foundry.';
-  if (!hasFlag(game, 'breach-sealed')) return 'Return to the Landing and close the breach.';
-  if (anchorsLeft(game)) return 'Shut down the anchors in the Bore. ' + anchorsLeft(game) + ' left.';
-  return worldOf(game).enemies.some(e => e.kind === 'undertow' && isAlive(e)) || game.level !== 'core'
-    ? 'Defeat the Undertow, then seal the bore.' : 'Seal the bore.';
+  // Somewhere else to be: say how to get there before what to do there.
+  const lift = (to: string) => 'Take the lift to ' + to;
+  if (!has('blue')) {
+    if (game.level !== 'pumps') return game.worlds.landing ? lift('the Pump Halls and find the blue pass.') : lift('the Landing.');
+    return hasFlag(game, 'pumps-drained') ? 'Find the blue pass beyond the drained hall.' : 'Set the valves to drain the flooded hall and reach the blue pass.';
+  }
+  if (!has('amber')) {
+    if (game.level !== 'archive') return lift('Records and find the amber pass.');
+    return hasFlag(game, 'vault-card') ? 'Open the vault and take the amber pass.' : 'Find whose locker holds the vault card.';
+  }
+  if (!has('red')) return game.level === 'foundry' ? 'Cast the red pass at the furnace.' : lift('the Foundry and cast the red pass.');
+  if (!hasFlag(game, 'breach-sealed')) return game.level === 'overrun' ? 'Close the breach at the north end of the main hall.' : lift('the Landing and close the breach.');
+  if (game.level !== 'core') return lift('the Bore and ' + (anchorsLeft(game) ? 'shut down the anchors.' : 'finish the Undertow.'));
+  if (anchorsLeft(game)) return 'Shut down the anchors. ' + anchorsLeft(game) + ' left.';
+  return worldOf(game).enemies.some(e => e.kind === 'undertow' && isAlive(e)) ? 'Defeat the Undertow, then seal the bore.' : 'Seal the bore.';
 }
 /** A spoken picture of the surroundings, relative to the way the player is facing. */
 export function surroundings(game: Game): string {
@@ -159,6 +177,14 @@ export function surroundings(game: Game): string {
 export function bearing(game: Game, to: Point): string {
   const { facing } = game.player, turn = (headings.indexOf(facingTowards(game.player, to, facing)) - headings.indexOf(facing) + 4) % 4;
   return ['ahead', 'right', 'behind', 'left'][turn];
+}
+const compass = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] as const;
+/** The compass direction from one point to another, to the nearest eighth of a turn. */
+export const compassTo = (from: Point, to: Point) =>
+  compass[(Math.round(Math.atan2(to.x - from.x, from.y - to.y) / (Math.PI / 4)) + 8) % 8];
+export function whereAmI(game: Game): string {
+  const { x, y, facing } = game.player, room = roomAt(game.level, x, y);
+  return `You are in ${room ? inWords(room) : 'a doorway'}, facing ${facing}.`;
 }
 export function threatReport(game: Game): string {
   return visibleThreats(game).map(e => {
@@ -275,6 +301,8 @@ function summon(turn: Turn, caller: Enemy): boolean {
   turn.play(`attack:${caller.kind}`);
   return true;
 }
+/** The share of the Undertow's strength each running anchor takes. */
+const anchorDrain = 0.08;
 function enemyPhase(turn: Turn): void {
   turn.game = { ...turn.game, turn: turn.game.turn + 1 };
   const grid = gridOf(turn.game);
@@ -316,6 +344,8 @@ function enemyPhase(turn: Turn): void {
         turn.game = hit.game;
         total += hit.value;
       }
+      // Holding the bore open takes most of its strength. Each dead anchor gives some back.
+      if (enemy.kind === 'undertow') total = Math.round(total * (1 - anchorsLeft(turn.game) * anchorDrain));
       turn.play(`attack:${enemy.kind}`);
       turn.say(`${info.name} ${verb} you for ${hurtPlayer(turn, total)}.`);
     };
@@ -496,7 +526,8 @@ function use(turn: Turn): Outcome {
     case 'anchor':
       if (hasFlag(game, fixture.id)) return refuse(game, 'This anchor is already dead.');
       turn.game = withFlag(game, fixture.id);
-      turn.say('The anchor winds down. ' + (anchorsLeft(turn.game) ? anchorsLeft(turn.game) + ' left.' : 'The Undertow screams. It can be hurt now.'));
+      turn.say('The anchor winds down. ' + (anchorsLeft(turn.game) ? anchorsLeft(turn.game) + ' left.' : 'The Undertow screams. It can be hurt now.')
+        + (anchorsLeft(turn.game) && worldOf(game).enemies.some(e => e.kind === 'undertow' && isAlive(e)) ? ' The Undertow turns more of its strength on you.' : ''));
       turn.play('switch');
       endTurn(turn);
       return turn.done();
@@ -568,6 +599,7 @@ export function routeTo(game: Game, to: Point): Point[] | undefined {
 const isFull = ({ player }: Game, pickup: Pickup) =>
   pickup.what === 'ammo' && player.ammo[pickup.kind] >= ammoCap(player, pickup.kind);
 
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export interface Destination { readonly label: string; readonly to: Point; readonly steps: number }
 /** Useful known places, nearest first, with unexplored ground at the front. */
 export function destinations(game: Game): Destination[] {
@@ -596,13 +628,27 @@ export function destinations(game: Game): Destination[] {
   for (const { x, y, index, thing } of cells(game.level)) {
     if (!seen.has(index) || !thing) continue;
     const closed = tileAt(game, x, y) === 'wall';
-    if (thing.type === 'door' && closed) add(describeTile(game, { x, y }).replace(/^d/, 'D').replace(/^l/, 'L'), { x, y });
+    if (thing.type === 'door' && closed) add(capital(doorName(game, { x, y }, side => reach.get(cellIndex(game.level, side.x, side.y)) ?? Infinity)), { x, y });
     if (thing.type === 'secret' && closed && world.hinted.includes(index)) add('Loose panel', { x, y });
     if (thing.type === 'fixture' && fixtureAt(game, x, y) && !(thing.fixture.what === 'anchor' && hasFlag(game, thing.fixture.id))
       && !(thing.fixture.what === 'seal' && hasFlag(game, 'breach-sealed'))) add(fixtureName(thing.fixture), { x, y });
     if (thing.type === 'pickup' && pickupAt(game, x, y) && !isFull(game, thing.pickup)) add('Take ' + pickupName(thing.pickup).replace(/^(an?|the) /, ''), { x, y });
   }
   found.sort((a, b) => a.steps - b.steps || a.label.localeCompare(b.label));
+  // Two of the same thing are told apart by direction first.
+  const splitTwins = (detail: (d: Destination) => string) => {
+    const count = new Map<string, number>();
+    for (const { label } of found) count.set(label, (count.get(label) ?? 0) + 1);
+    found.forEach((d, i) => { if (count.get(d.label)! > 1) found[i] = { ...d, label: d.label + detail(d) }; });
+  };
+  splitTwins(d => ', ' + compassTo(game.player, d.to));
+  // Two doors into one room can lie the same way, so say which room each opens from.
+  splitTwins(({ to }) => {
+    const near = thingAt(game.level, to.x, to.y)?.type === 'door' && headings.map(h => ({ x: to.x + offsets[h][0], y: to.y + offsets[h][1] }))
+      .find(p => reach.has(cellIndex(game.level, p.x, p.y)));
+    const from = near && roomAt(game.level, near.x, near.y);
+    return from ? ', from ' + inWords(from) : '';
+  });
   if (edge) found.unshift({ label: 'Explore onward', to: edge, steps: reach.get(cellIndex(game.level, edge.x, edge.y))! });
   return found;
 }

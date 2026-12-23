@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { levelIds, levels } from '../content/levels';
 import { enemyKinds, type EnemyKind } from '../content/enemies';
+import { roomAt } from '../content/rooms';
 import { weaponInfo, weaponOrder } from '../content/weapons';
 import { act, begin, buy, canFire, destinations, hubService, isAlive, liftStops, routeTo, rideLift, shopOffers, solve, takePerk,
   targets, threatReport, visibleThreats, type Outcome } from './rules';
@@ -25,6 +26,17 @@ describe('maps', () => {
     }
     expect(starts).toBe(1);
   });
+  it.each(levelIds)('%s names every room, and every door leads somewhere else', id => {
+    for (const { x, y, symbol, thing } of cells(id)) {
+      if (symbol === '#') continue;
+      if (thing?.type !== 'door') {
+        if (thing?.type !== 'secret' && thing?.type !== 'flood') expect(roomAt(id, x, y), `${id} ${x},${y}`).toBeDefined();
+        continue;
+      }
+      const sides = [[0, -1], [0, 1], [-1, 0], [1, 0]].filter(([dx, dy]) => levels[id].map[y + dy][x + dx] !== '#').map(([dx, dy]) => roomAt(id, x + dx, y + dy));
+      expect(new Set(sides).size, `${id} door ${x},${y}: ${sides.join()}`).toBe(2);
+    }
+  });
   it('uses every creature somewhere, directly or as a summons', () => {
     const used = new Set<EnemyKind>(['ember', 'husk']);
     for (const id of levelIds) for (const { thing } of cells(id)) if (thing?.type === 'enemy') used.add(thing.kind);
@@ -37,6 +49,8 @@ export function autoplay(seed: number, difficulty: Difficulty) {
   let { game } = begin(createGame(seed, difficulty));
   let actions = 0;
   const log: string[] = [];
+  /** Go to lists offering the player two choices that read the same. */
+  const ambiguous: string[] = [];
   const take = (o: Outcome) => { game = o.game; log.push(...o.messages); actions++; while (game.perksDue) game = takePerk(game, actions % 2 ? 'aim' : 'tough'); return o; };
   const visited = new Map<string, number>(), used = new Set<string>();
   const goals = ['intake', 'landing', 'pumps', 'landing', 'archive', 'landing', 'foundry', 'overrun', 'core'];
@@ -66,7 +80,9 @@ export function autoplay(seed: number, difficulty: Difficulty) {
         continue;
       }
     }
-    const spot = destinations(game).find(d => {
+    const offered = destinations(game), names = offered.map(d => d.label + d.steps);
+    if (new Set(names).size < names.length) ambiguous.push(game.level + ': ' + names.join(' | '));
+    const spot = offered.find(d => {
       const thing = thingAt(game.level, d.to.x, d.to.y);
       if (thing?.type === 'fixture' && ['lift', 'cabinet'].includes(thing.fixture.what)) return false;
       // Notes and terminals stay on the list after use, so visit those once per change in the story.
@@ -101,7 +117,7 @@ export function autoplay(seed: number, difficulty: Difficulty) {
       if (open?.what === 'puzzle' && open.id !== 'query') take(solve(game, open.id));
     }
   }
-  return { game, actions, log };
+  return { game, actions, log, ambiguous };
 }
 const key = (g: Game, p: { x: number; y: number }) => g.level + p.x + ',' + p.y + g.flags.length;
 
@@ -119,10 +135,15 @@ describe('campaign', () => {
     };
     expect(rate('story')).toBeGreaterThanOrEqual(11);
     expect(rate('standard')).toBeGreaterThanOrEqual(8);
-    expect(rate('hard')).toBeGreaterThanOrEqual(1);
+    // The bot never dodges, so Hard should beat it often without being hopeless.
+    const hard = rate('hard');
+    expect(hard).toBeGreaterThanOrEqual(4);
+    expect(hard).toBeLessThan(12);
   }, 60000);
-  it('never loses a creature or drops below zero health', () => {
-    const { game } = autoplay(3, 'story');
+  it('never loses a creature, drops below zero health or offers two identical places', () => {
+    const { game, ambiguous } = autoplay(3, 'story');
+    expect(ambiguous).toEqual([]);
+    expect(autoplay(4, 'story').ambiguous).toEqual([]);
     for (const id of levelIds) for (const e of game.worlds[id]?.enemies ?? []) expect(e.health).toBeGreaterThanOrEqual(0);
     expect(worldOf(game).enemies.filter(isAlive).length).toBeGreaterThanOrEqual(0);
   });

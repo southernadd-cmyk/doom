@@ -27,9 +27,9 @@ Puzzle answers are seeded, so they change between games.
 - `src/content/`: levels, creatures, weapons and people, as data. Maps are drawn in text.
 - `src/core/`: rules, state and puzzles. Pure and seeded, with no browser code.
 - `src/ui/`: `menu.ts` is the scanner, speech and settings; `play.ts` is every game screen; `saves.ts` is storage.
-- `src/render/`, `src/audio/`: the 3D view, status bar, sound effects and MIDI player.
+- `src/render/`, `src/audio/`: the 3D view, map, status bar, sound effects and MIDI player.
 
-Adding a level means adding an entry to `levels.ts`. The tests then check its shape, and a bot plays the whole
+Adding a level means adding an entry to `levels.ts` and naming its rooms in `rooms.ts`. The tests then check its shape, and a bot plays the whole
 campaign on each difficulty using only what the interface offers.
 
 ## Switch Game Hub

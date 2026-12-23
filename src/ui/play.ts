@@ -5,7 +5,7 @@ import { people } from '../content/people';
 import { ammoKinds, weaponInfo, weaponOrder } from '../content/weapons';
 import {
   act, ahead, anchorsLeft, bearing, begin, buy, canFire, describeTile, destinations, enemyAt, fixtureAt, fixtureName, hubService, isAlive, liftStops, objective, perks,
-  rideLift, shopOffers, solve, sting, surroundings, takePerk, targets, threatReport, tileAt, upgradeCost, visibleThreats,
+  rideLift, shopOffers, solve, sting, surroundings, takePerk, targets, threatReport, tileAt, upgradeCost, visibleThreats, whereAmI,
   type Command, type Outcome,
 } from '../core/rules';
 import {
@@ -80,7 +80,7 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
     read(outcome.messages.join('\n\n') + '\n\nObjective: ' + objective(game), 'detail', () => play(-1), 'Continue');
   }
   function read(text: string, id: string, back: () => void, label = 'Back') {
-    menu.show({ id: id === 'title' ? 'reading-title' : 'detail', title: '', lettered: id === 'title', text, items: [{ label, run: back }] });
+    menu.show({ id: id === 'title' ? 'reading-title' : id, title: '', lettered: id === 'title', text, items: [{ label, run: back }] });
   }
 
   // ---- Exploring ----
@@ -164,7 +164,7 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
     menu.show({ id: 'kit', title: 'Kit', at, items: [
       { label: `Use medkit (${player.medkits})`, spoken: `Use medkit. You have ${player.medkits}. Health ${player.health} of ${player.maxHealth}`, run: go({ type: 'medkit' }, 0) },
       { label: 'Wait a turn', run: go({ type: 'wait' }, 0) },
-      { label: 'Look around', run: () => read([threatReport(game), surroundings(game)].filter(Boolean).join(' '), 'detail', () => kit(2)) },
+      { label: 'Map', spoken: 'Map and surroundings', run: () => read([whereAmI(game), threatReport(game), surroundings(game)].filter(Boolean).join(' '), 'map', () => kit(2)) },
       { label: 'Objective', run: () => read(objective(game), 'detail', () => kit(3)) },
       { label: 'Carrying', run: () => read(`Health ${player.health} of ${player.maxHealth}. Armour ${player.armour}. Credits ${player.credits}.${inventory(player)}`, 'detail', () => kit(4)) },
       { label: 'Last message', run: () => read(news || 'Nothing yet.', 'detail', () => kit(5)) },
