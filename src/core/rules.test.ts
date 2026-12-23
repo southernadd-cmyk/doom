@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseMidi } from '../audio/midi';
 import { levelIds, levels } from '../content/levels';
-import { act, destinations, liftStops, rideLift, solve } from './rules';
+import { act, destinations, liftStops, objective, rideLift, solve } from './rules';
 import { database, gaugeReadings, metals, pourFault, runQuery, startBreakers, throwBreaker, valveTargets, vaultLocker } from './puzzles';
 import { createGame, createWorld, parseGame, withPlayer, withWorld, type Enemy, type Game } from './state';
 
@@ -54,6 +54,10 @@ describe('turns', () => {
     const { game } = act(arena([{ kind: 'drum', x: 8, y: 1, health: 5 }, { kind: 'drum', x: 9, y: 1, health: 5 }, { x: 10, y: 1, health: 14 }]), { type: 'attack', target: 'e0' });
     expect(roster(game).map(e => e.health)).toEqual([0, 0, 0]);
   });
+  it('makes the Undertow hit harder as its anchors stop', () => {
+    const lost = (flags: string[]) => 9999 - act({ ...arena([{ kind: 'undertow', x: 8, y: 1, health: 180, aiming: true }], { health: 9999, maxHealth: 9999 }), flags }, { type: 'wait' }).game.player.health;
+    expect(lost([])).toBeLessThan(lost(['anchor-1', 'anchor-2', 'anchor-3']));
+  });
   it('shields the Undertow until every anchor is down', () => {
     const boss = { kind: 'undertow' as const, x: 8, y: 1, health: 180 };
     expect(roster(act(arena([boss]), { type: 'attack', target: 'e0' }).game)[0].health).toBe(180);
@@ -66,6 +70,24 @@ describe('getting around', () => {
   it('never lists loose panels that have not been noticed', () => {
     const game = { ...createGame(1), worlds: { intake: { ...createWorld('intake'), enemies: [], seen: levels.intake.map.flatMap((r, y) => [...r].map((_, x) => y * r.length + x)) } } };
     expect(destinations(game).map(d => d.label)).not.toContain('Loose panel');
+  });
+  it('names doors after the room beyond and tells twins apart by direction', () => {
+    const labels = destinations(rideLift(createGame(1), 'landing').game).map(d => d.label);
+    expect(labels).toContain('Door to the infirmary');
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+  it('says to take the lift whenever the next task is on another level', () => {
+    const at = (level: Game['level'], passes: Game['player']['passes'], flags: string[]) =>
+      objective({ ...withPlayer(createGame(1), { passes }), level, flags, worlds: { landing: createWorld('landing'), [level]: createWorld(level) } });
+    const on = ['intake-power'], sealed = [...on, 'breach-sealed'];
+    expect(objective({ ...createGame(1), flags: on })).toBe('Take the lift to the Landing.');
+    expect(at('intake', [], on)).toMatch(/^Take the lift to the Pump Halls/);
+    expect(at('pumps', [], on)).not.toMatch(/lift/);
+    expect(at('pumps', ['blue'], on)).toMatch(/^Take the lift to Records/);
+    expect(at('archive', ['blue', 'amber'], on)).toMatch(/^Take the lift to the Foundry/);
+    expect(at('foundry', ['blue', 'amber', 'red'], on)).toMatch(/^Take the lift to the Landing/);
+    expect(at('overrun', ['blue', 'amber', 'red'], sealed)).toMatch(/^Take the lift to the Bore/);
+    expect(at('core', ['blue', 'amber', 'red'], sealed)).toBe('Shut down the anchors. 3 left.');
   });
   it('keeps the lift locked until its pass is held', () => {
     const game = arena([]);

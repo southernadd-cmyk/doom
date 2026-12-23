@@ -1,7 +1,7 @@
 export const howToPlay = [
   'You explore one step at a time. Nothing moves until you act, so take as long as you like.',
   'The first choice always does the most useful thing in front of you: attack, open, use, talk, or wait. Forward walks to the next junction or thing of interest.',
-  'Go to lists everything you have found and walks you there. It stops if anything happens.',
+  'Go to lists everything you have found and walks you there. It stops if anything happens. Kit has a map of everywhere you have seen.',
   'Creatures that shoot spend a turn aiming first. Step out of sight and most of them miss.',
   'Listen for draughts. They mean a loose panel nearby, and people hide behind those. Anyone you rescue helps you at the Landing.',
 ].join('\n\n');

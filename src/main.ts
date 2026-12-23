@@ -4,6 +4,8 @@ import { hub } from './hub';
 import { levels } from './content/levels';
 import { objective, surroundings, threatReport, type Outcome } from './core/rules';
 import type { Game } from './core/state';
+import { roomAt } from './content/rooms';
+import { drawMap } from './render/map';
 import { mountHud, updateStatusText } from './render/hud';
 import { mountSector } from './render/sector';
 import { mountWeapon } from './render/weapon';
@@ -14,14 +16,15 @@ import './style.css';
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const viewport = $('#viewport'), status = $('#status'), values = $('#values'), place = $('#place'), goal = $('#goal');
+const map = document.querySelector<SVGSVGElement>('#map')!;
 const weapon = mountWeapon($<HTMLImageElement>('.weapon')), audio = new GameAudio();
 let sector: ReturnType<typeof mountSector> | undefined;
 try {
   sector = mountSector(viewport);
 } catch {
-  viewport.classList.add('flat');
+  document.body.classList.add('flat');
   status.classList.remove('sr-only');
-  status.textContent = '3D is unavailable. You can still play using the spoken and written descriptions.';
+  status.textContent = '3D is unavailable here, so you will see a map instead. Everything else works as usual.';
 }
 let drawHud: ReturnType<typeof mountHud> | undefined = mountHud($('#hud'));
 const menu = mountMenu({
@@ -43,7 +46,9 @@ function present(game: Game, outcome?: Outcome) {
     $('#hud').hidden = true;
     values.classList.remove('summary');
   });
-  place.textContent = levels[game.level].name;
+  drawMap(map, game);
+  const room = roomAt(game.level, game.player.x, game.player.y);
+  place.textContent = levels[game.level].name + (room ? ': ' + room.toLowerCase() : '');
   goal.textContent = objective(game);
   viewport.setAttribute('aria-label', `Turn ${game.turn}. ${threatReport(game)} ${surroundings(game)}`);
 }

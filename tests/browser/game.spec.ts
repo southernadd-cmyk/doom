@@ -55,8 +55,32 @@ test('high contrast shows the title choices as plain text', async ({ page }) => 
   expect((await page.getByText('How to play').boundingBox())!.width).toBeGreaterThan(50);
 });
 
+// Everything is known here: a door that names its pass, and two doors into one room that each say where they open from.
+for (const [level, x, y, opened, longest] of [['pumps', 9, 2, [2 * 23 + 4, 2 * 23 + 14], /strongroom, needs the/], ['foundry', 14, 2, [2 * 25 + 4, 2 * 25 + 12], /crew room, west, from/]] as const) {
+  for (const largeText of [false, true]) test(`the longest place names in ${level} fit with ${largeText ? 'large' : 'normal'} text`, async ({ page }) => {
+    const at = gameOn(level, { x, y }), seen = Array.from({ length: 25 * 16 }, (_, i) => i);
+    await seed(page, { ...manual, largeText }, { ...at, worlds: { ...at.worlds, [level]: { ...at.worlds[level]!, seen, opened, enemies: [] } } });
+    await page.goto('/');
+    await click(page, 'Continue');
+    await click(page, 'Go to…');
+    const more = page.getByRole('button', { name: 'More', exact: true });
+    let found = '';
+    for (const [width, height] of [[1366, 768], [1024, 768], [844, 390], [360, 640]]) {
+      await page.setViewportSize({ width, height });
+      for (let sheet = 0; sheet < 3; sheet++) {
+        const cut = await page.locator('#choices button').evaluateAll(all => all.filter(b => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1 || b.getBoundingClientRect().bottom > innerHeight).map(b => b.textContent));
+        expect(cut, `${width}x${height} page ${sheet}`).toEqual([]);
+        found += (await page.locator('#choices').textContent())!;
+        if (await more.count()) await more.click();
+      }
+    }
+    expect(found).toMatch(longest);
+  });
+}
+
 test('no screen scrolls the page at supported sizes', async ({ page }) => {
-  await seed(page, manual, gameOn('archive', { x: 9, y: 7, facing: 'east' }));
+  const at = gameOn('archive', { x: 9, y: 7, facing: 'east' });
+  await seed(page, manual, { ...at, worlds: { ...at.worlds, archive: { ...at.worlds.archive!, enemies: [] } } });
   await page.goto('/');
   const sizes = [[1366, 768], [1024, 768], [844, 390], [360, 640]];
   const fits = async (label: string) => {
@@ -78,6 +102,12 @@ test('no screen scrolls the page at supported sizes', async ({ page }) => {
   await fits('actions');
   await click(page, 'Kit');
   await fits('kit');
+  await click(page, 'Map');
+  await expect(page.locator('#map')).toBeVisible();
+  await expect(page.locator(hint)).toContainText('You are in the card stacks, facing east.');
+  await fits('map');
+  await click(page, 'Back'); await click(page, 'Back'); await click(page, 'Go to…');
+  await fits('go to');
 });
 
 test('breakers restore power and the game resumes after a reload', async ({ page }) => {
@@ -98,7 +128,7 @@ test('breakers restore power and the game resumes after a reload', async ({ page
   await expect(page.locator(hint)).toContainText('Power returns');
   await page.reload();
   await click(page, 'Continue');
-  await expect(page.locator('#goal')).toContainText('blue pass');
+  await expect(page.locator('#goal')).toHaveText('Take the lift to the Landing.');
 });
 
 test('the records puzzle can be worked out from the query terminal', async ({ page }) => {
@@ -147,8 +177,16 @@ test('missing graphics, storage and 3D leave the game playable', async ({ page }
     Storage.prototype.setItem = () => { throw new Error('blocked'); };
   });
   await page.goto('/');
-  await click(page, 'New game'); await click(page, 'Story'); await click(page, 'Continue');
   await expect(page.locator('#status')).toBeVisible();
+  // Nothing may share the row with the title or the controls.
+  for (const id of ['nav', '#logo']) {
+    const box = (await page.locator(id).boundingBox())!, { width } = page.viewportSize()!;
+    expect(box.x, id).toBeGreaterThanOrEqual(0);
+    expect(Math.abs(box.x + box.width / 2 - width / 2), id).toBeLessThan(2);
+  }
+  await click(page, 'New game'); await click(page, 'Story'); await click(page, 'Continue');
+  await expect(page.locator('#map')).toBeVisible();
+  expect((await page.locator('nav').boundingBox())!.width).toBe(page.viewportSize()!.width);
   await expect(page.locator('#hud')).toBeHidden();
   await expect(page.locator('#values')).toContainText('Health 40/40');
   await click(page, 'Turn right');

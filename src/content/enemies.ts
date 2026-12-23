@@ -85,7 +85,7 @@ export const enemyKinds = {
     art: { sprite: 'bbrn', idle: 'a0', pain: 'b0', height: 2.9 } },
   undertow: { name: 'The Undertow', health: 180, damage: [11, 15], range: 8, speed: 1, xp: 120, credits: 50,
     aim: 'opens its shell and floods the room with light',
-    note: 'The thing the drill woke. Cannot be hurt while any anchor is running.',
+    note: 'The thing the drill woke. Cannot be hurt while any anchor is running, but hits harder as each one stops.',
     art: { sprite: 'cybr', idle: 'a1', walk: 'b1', attack: 'f1', pain: 'g1', corpse: 'p0', height: 3.2 } },
   // Scenery that can be shot
   drum: { name: 'Fuel drum', health: 5, damage: [0, 0], range: 0, speed: 0, xp: 0, credits: 0, inert: 'drum',
