@@ -8,5 +8,15 @@
   "image": "icons/cover.webp",
   "standalone": true,
   "profileSaves": 1,
-  "hubs": { "switch": true, "benny": false }
+  "hubs": { "switch": true, "benny": false },
+  "achievements": [
+    {"id": "going-down", "title": "Going Down", "description": "Reach the Landing."},
+    {"id": "loose-panel", "title": "Loose Panel", "description": "Find a secret."},
+    {"id": "first-rescue", "title": "Not Alone Down Here", "description": "Rescue someone.", "progress": {"event": "person-rescued", "target": 1}},
+    {"id": "everyone-out", "title": "Everyone Out", "description": "Rescue all four people.", "progress": {"event": "person-rescued", "target": 4}},
+    {"id": "the-bore", "title": "The Bottom", "description": "Reach the Bore."},
+    {"id": "bore-sealed", "title": "Bore Sealed", "description": "Seal the Bore and finish the game."},
+    {"id": "never-fell", "title": "Never Fell", "description": "Finish the game without dying."},
+    {"id": "hard-way-down", "title": "The Hard Way Down", "description": "Finish the game on Hard."}
+  ]
 }

@@ -76,6 +76,7 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
     stage.music(levels[game.level].music);
     stage.present(game, outcome);
     saves.save(game);
+    hub?.achieve(game);
     saves.checkpoint(game);
     read(outcome.messages.join('\n\n') + '\n\nObjective: ' + objective(game), 'detail', () => play(-1), 'Continue');
   }
@@ -89,6 +90,7 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
     game = outcome.game;
     stage.present(game, outcome);
     saves.save(game);
+    hub?.achieve(game);
     news = outcome.messages.join(' ');
     if (game.player.health <= 0) return died();
     if (game.finished) return finished();
