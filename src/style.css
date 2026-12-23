@@ -152,3 +152,4 @@ body:not(.at-title) #choices.travel { height: clamp(8.5rem, 26dvh, 13rem); }
 #choices.travel button { font-size: clamp(.8rem, 1.35vw, 1.3rem); }
 .large #choices.travel button { font-size: clamp(1rem, 1.7vw, 1.7rem); }
 @media (max-width: 650px) { body:not(.at-title) #choices.travel { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, minmax(0, 1fr)); height: clamp(12rem, 36dvh, 18rem); } .large body:not(.at-title) #choices.travel { height: clamp(18rem, 56dvh, 24rem); } #map .room { display: none; } #map { padding-inline: .3rem; } }
+@media (max-height: 480px) and (min-width: 651px) { .large body:not(.at-title) #choices.travel { height: 11.5rem; } }
