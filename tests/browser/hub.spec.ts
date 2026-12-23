@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { createGame } from '../../src/core/state';
 import { gameOn } from './helpers';
 
 const player = 'a1'.repeat(16), other = 'b2'.repeat(16);
@@ -117,4 +118,17 @@ test('hub menus fit at supported sizes', async ({ page }) => {
   await fits('title');
   for (const name of ['Continue', 'Menu']) await game.getByRole('button', { name, exact: true }).click();
   await fits('pause');
+});
+
+test('achievements go to the hub for a hub player\'s own game only', async ({ page }) => {
+  const awards = async () => (await heard(page)).filter(m => m.type?.startsWith('hub-achievement'));
+  const game = createGame(1), saved = JSON.stringify({ ...game, flags: ['rescued-medic'], stats: { ...game.stats, secrets: 1 } });
+  await page.addInitScript(([keys, text]) => { for (const key of keys) localStorage.setItem(key, text as string); }, [[saveKey(player, 'save'), 'hell-descent:save:v1'], saved] as [string[], string]);
+  for (const [query, expected] of [['hubProfile=' + player, ['person-rescued', 'loose-panel']], ['', []]] as [string, string[]][]) {
+    const frame = await host(page, { query });
+    await frame.getByRole('button', { name: /^Continue/ }).click();
+    await frame.getByRole('button', { name: /^Turn/ }).first().click();
+    await page.waitForTimeout(300);
+    expect((await awards()).map(m => { const a = m as { achievementId?: string; eventId?: string }; return a.achievementId ?? a.eventId; })).toEqual(expected);
+  }
 });

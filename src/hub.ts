@@ -1,3 +1,6 @@
+import { achieved } from './achievements';
+import type { Game } from './core/state';
+
 /**
  * The Switch Game Hub (southernadd-cmyk/switch, docs/PROTOCOL.md) opens this game in a frame on the
  * same site. It owns the player's scan, speech and display settings and says where their saves go.
@@ -61,7 +64,7 @@ function insideHub() {
   catch { return false; }
 }
 function connect() {
-  const heard = new Set<string>();
+  const heard = new Set<string>(), told = new Set<string>();
   let listener: (settings: Values, voice?: HubVoice) => void = () => {};
   let settings: Values = {}, chosen: HubVoice | undefined, arrived = () => {};
   const post = (message: unknown) => parent.postMessage(message, location.origin);
@@ -94,6 +97,14 @@ function connect() {
     speak(text: string, done: (reason: string) => void) { try { return speech()?.speak(window, text, done) ?? false; } catch { return false; } },
     hush() { try { speech()?.cancel(window); } catch { /* The game's own speech is cancelled separately. */ } },
     exit() { post({ action: 'closeApp' }); },
+    /** Tells the hub what this player's own game has earned, each once a visit. */
+    achieve(game: Game) {
+      if (!prefix) return;
+      for (const message of achieved(game)) {
+        const key = JSON.stringify(message);
+        if (!told.has(key)) { told.add(key); post(message); }
+      }
+    },
   };
 }
 
