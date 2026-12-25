@@ -170,7 +170,7 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
         show({ id: 'confirm', title: 'Two switch scan', text: 'Only continue if you have two switches: press your Next switch to confirm. Press your Select switch to cancel.', items: [{ label: 'Cancel', run: again(1) }] });
         confirmed = again(1);
       } },
-      { label: 'Scan timing', run: () => group('group', 'Scan timing', [['interval', 'Interval', ' s'], ['filter', 'Filter', ' ms'], ['brake', 'Scan pause (optional second switch)'],
+      { label: 'Scan timing', run: () => group('group', 'Scan timing', [['interval', 'Interval', ' s'], ['filter', 'Filter', ' ms'], ['brake', 'Scan pause'],
         ['parking', 'Parking'], ['loops', 'Auto loops'], ['wait', 'Wait for speech']], again(2)) },
       { label: 'Speech', run: () => openSpeech(again(3)) },
       // The hub sets the display for every game, and does not accept changes to it from one.
