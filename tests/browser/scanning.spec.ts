@@ -137,10 +137,10 @@ test('settings survive a reload and invalid values fall back on their own', asyn
   const open = async () => { for (const name of ['Settings', 'Scan timing']) await page.getByRole('button', { name }).click(); };
   await open();
   await page.getByRole('button', { name: 'Interval 2 s' }).click();
-  await page.getByRole('button', { name: 'Space brake on' }).click();
+  await page.getByRole('button', { name: 'Scan pause on' }).click();
   await page.reload();
   await open();
-  for (const name of ['Interval 3 s', 'Filter 200 ms', 'Space brake off', 'Parking Off']) await expect(page.getByRole('button', { name })).toBeVisible();
+  for (const name of ['Interval 3 s', 'Filter 200 ms', 'Scan pause off', 'Parking Off']) await expect(page.getByRole('button', { name })).toBeVisible();
 });
 
 test('a saved voice survives the list changing', async ({ page }) => {

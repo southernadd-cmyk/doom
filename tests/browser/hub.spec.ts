@@ -38,7 +38,7 @@ const stored = (page: Page) => page.evaluate(() => Object.keys(localStorage).sor
 test('the hub sets scanning and display, and hears about changes', async ({ page }) => {
   const game = await host(page);
   await expect(game.locator('html')).toHaveClass(/large.*reduced|reduced.*large/);
-  await expect(game.locator('#hint')).toContainText('Space next');
+  await expect(game.locator('#hint')).toContainText('Next switch: move');
   await game.getByRole('button', { name: 'Settings' }).click();
   await expect(game.getByRole('button', { name: 'Display' })).toHaveCount(0);
   await game.getByRole('button', { name: 'Scan timing' }).click();

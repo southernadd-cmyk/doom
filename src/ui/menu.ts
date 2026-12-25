@@ -90,12 +90,12 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
     try { speechSynthesis.speak(utterance); }
     catch { announcement.textContent = text; finish(); }
   }
-  const keys = () => native ? 'Tab to move · Enter to select' : parked ? 'Scan parked · Enter to resume'
-    : !settings.automatic ? 'Space next · Enter select' : brake ? 'Scan stopped · Space resume · Enter select'
-    : settings.brake ? 'Enter select · Space stop scan' : 'Enter select';
+  const keys = () => native ? 'Tab to move · Enter to select' : parked ? 'Scan parked · Press your switch to resume'
+    : !settings.automatic ? 'Next switch: move · Select switch: choose' : brake ? 'Scan paused · Optional pause switch: resume · Select switch: choose'
+    : 'Wait for the highlight · Press your switch to choose';
   function instructions() {
     const playing = panel.id === 'actions';
-    const note = parked ? 'Scan parked · Enter to resume' : brake && playing ? 'Scan stopped · Space to resume' : '';
+    const note = parked ? 'Scan parked · Press your switch to resume' : brake && playing ? 'Scan paused · Press your optional pause switch to resume' : '';
     hint.textContent = panel.text ? panel.text + (note ? '\n' + note : '') : playing ? note : panel.title + ' · ' + keys();
     hint.hidden = !hint.textContent;
   }
@@ -104,7 +104,7 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
     buttons.forEach((button, i) => button.classList.toggle('scanned', i === active && !parked && !native));
     instructions();
     const label = panel.items[active]?.spoken ?? panel.items[active]?.label ?? '';
-    announce(parked ? 'Scan parked. Enter to resume.' : spoken ?? label, important);
+    announce(parked ? 'Scan parked. Press your switch to resume.' : spoken ?? label, important);
     schedule();
   }
   function next() {
@@ -167,10 +167,10 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
       { label: settings.automatic ? 'Two switch scan' : 'Automatic scan', run: () => {
         if (!settings.automatic || native) { cycle('automatic'); openSettings(back, 1); return; }
         // Asking for Space first proves a second switch exists before relying on it.
-        show({ id: 'confirm', title: 'Two switch scan', text: 'Press Space to start two-switch scanning. Enter cancels.', items: [{ label: 'Cancel', run: again(1) }] });
+        show({ id: 'confirm', title: 'Two switch scan', text: 'Only continue if you have two switches: press your Next switch to confirm. Press your Select switch to cancel.', items: [{ label: 'Cancel', run: again(1) }] });
         confirmed = again(1);
       } },
-      { label: 'Scan timing', run: () => group('group', 'Scan timing', [['interval', 'Interval', ' s'], ['filter', 'Filter', ' ms'], ['brake', 'Space brake'],
+      { label: 'Scan timing', run: () => group('group', 'Scan timing', [['interval', 'Interval', ' s'], ['filter', 'Filter', ' ms'], ['brake', 'Scan pause'],
         ['parking', 'Parking'], ['loops', 'Auto loops'], ['wait', 'Wait for speech']], again(2)) },
       { label: 'Speech', run: () => openSpeech(again(3)) },
       // The hub sets the display for every game, and does not accept changes to it from one.
