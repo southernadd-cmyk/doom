@@ -4,7 +4,7 @@ import { levels, type Fixture, type PersonId, type PuzzleId } from '../content/l
 import { people } from '../content/people';
 import { ammoKinds, weaponInfo, weaponOrder } from '../content/weapons';
 import {
-  act, ahead, anchorsLeft, bearing, begin, buy, canFire, describeTile, destinations, enemyAt, fixtureAt, fixtureName, hubService, isAlive, liftStops, objective, perks,
+  act, ahead, anchorsLeft, bearing, begin, buy, canFire, describeTile, destinations, enemyAt, fixtureAt, fixtureName, gridOf, hubService, isAlive, liftStops, objective, perks,
   rideLift, shopOffers, solve, sting, surroundings, takePerk, targets, threatReport, tileAt, upgradeCost, visibleThreats, whereAmI,
   type Command, type Outcome,
 } from '../core/rules';
@@ -13,7 +13,7 @@ import {
   runQuery, sql, startBreakers, throwBreaker, valveTargets, vaultLocker, type Query,
 } from '../core/puzzles';
 import { createGame, difficulties, hasFlag, thingAt, worldOf, type Difficulty, type Game, type PerkId } from '../core/state';
-import { gap } from '../core/grid';
+import { gap, isWalkable, relativeFacing } from '../core/grid';
 import { inventory } from '../render/hud';
 import type { Item, mountMenu } from './menu';
 import type { Saves } from './saves';
@@ -109,7 +109,9 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
     if (!enemyAt(game, front.x, front.y)) {
       const thing = thingAt(game.level, front.x, front.y), closed = tileAt(game, front.x, front.y) === 'wall';
       const hinted = thing?.type === 'secret' && describeTile(game, front) === 'loose panel';
-      if (closed && (thing?.type === 'door' || hinted)) return { label: hinted ? 'Push panel' : 'Open door', run: go({ type: 'use' }, 0) };
+      if (closed && (thing?.type === 'door' || hinted)) return { label: hinted ? 'Push panel' : 'Open door',
+        blocked: thing?.type === 'door' && ((!!thing.pass && !game.player.passes.includes(thing.pass)) || (!!thing.flag && !hasFlag(game, thing.flag))),
+        run: go({ type: 'use' }, 0) };
       const fixture = fixtureAt(game, front.x, front.y);
       if (fixture) {
         const verb = fixture.what === 'person' ? (fixture.captive ? 'Rescue ' : 'Talk to ') : fixture.what === 'note' ? 'Read ' : fixture.what === 'anchor' ? 'Shut down ' : fixture.what === 'seal' || fixture.what === 'bore' ? 'Close ' : 'Use ';
@@ -123,15 +125,17 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
   function play(at: number, say?: string) {
     if (game.perksDue) return choosePerk(at, say);
     const threatened = visibleThreats(game).length > 0, { player } = game;
+    const stepBlocked = (back: boolean) => { const p = ahead(game, back ? relativeFacing(player.facing, 2) : player.facing);
+      return !isWalkable(gridOf(game), p.x, p.y) || !!enemyAt(game, p.x, p.y); };
     const report = threatReport(game);
     const front = 'Ahead, ' + describeTile(game, ahead(game)) + '.';
     menu.show({ id: 'actions', title: 'Explore', at, important: !!say, text: say || undefined,
       say: undefined, items: [
         mainAction(),
-        { label: 'Forward', run: go({ type: 'walk' }, 1) },
+        { label: 'Forward', blocked: stepBlocked(false), run: go({ type: 'walk' }, 1) },
         { label: 'Turn left', run: go({ type: 'rotate', direction: 'left' }, 2) },
         { label: 'Turn right', run: go({ type: 'rotate', direction: 'right' }, 3) },
-        threatened ? { label: 'Step back', run: go({ type: 'step', direction: 'back' }, 4) } : { label: 'Go to…', spoken: 'Go to', run: () => travel(0) },
+        threatened ? { label: 'Step back', blocked: stepBlocked(true), run: go({ type: 'step', direction: 'back' }, 4) } : { label: 'Go to…', spoken: 'Go to', run: () => travel(0) },
         { label: 'Weapon: ' + weaponInfo(player.weapon).name, run: weapons },
         { label: 'Kit', run: () => kit() },
         { label: 'Menu', run: () => pause() },
@@ -158,13 +162,14 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
       const w = weaponInfo(id), bonus = game.player.power, ready = canFire(game, id);
       return { label: `${w.name} ${w.min + bonus}–${w.max + bonus}${w.ammo ? `, ${game.player.ammo[w.ammo]} ${ammoKinds[w.ammo].name}` : ''}${ready ? '' : ' (not enough)'}`,
         spoken: `${w.name}. Damage ${w.min + bonus} to ${w.max + bonus}. ${w.ammo ? game.player.ammo[w.ammo] + ' ' + ammoKinds[w.ammo].name + '. ' : ''}${w.note}`,
-        run: go({ type: 'equip', weapon: id }, 0) };
+        blocked: !ready, run: go({ type: 'equip', weapon: id }, 0) };
     }), { label: 'Back', run: () => play(5) }] });
   }
   function kit(at?: number) {
     const { player } = game;
     menu.show({ id: 'kit', title: 'Kit', at, items: [
-      { label: `Use medkit (${player.medkits})`, spoken: `Use medkit. You have ${player.medkits}. Health ${player.health} of ${player.maxHealth}`, run: go({ type: 'medkit' }, 0) },
+      { label: `Use medkit (${player.medkits})`, spoken: `Use medkit. You have ${player.medkits}. Health ${player.health} of ${player.maxHealth}`,
+        blocked: !player.medkits || player.health >= player.maxHealth, run: go({ type: 'medkit' }, 0) },
       { label: 'Wait a turn', run: go({ type: 'wait' }, 0) },
       { label: 'Map', spoken: 'Map and surroundings', run: () => read([whereAmI(game), threatReport(game), surroundings(game)].filter(Boolean).join(' '), 'map', () => kit(2)) },
       { label: 'Objective', run: () => read(objective(game), 'detail', () => kit(3)) },
@@ -228,10 +233,14 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
     }
   }
   function lift() {
-    menu.show({ id: 'lift', title: 'Lift', items: [...liftStops(game).map(stop => ({
-      label: stop.label + (stop.locked ? ' (locked)' : ''), spoken: stop.label + (stop.locked ? '. ' + stop.locked : ''),
-      run: () => { const outcome = rideLift(game, stop.level); if (stop.locked) { stage.present(game, outcome); lift(); } else enter(outcome); },
-    })), { label: 'Stay here', run: () => play(0) }] });
+    const stops = liftStops(game), locked = stops.filter(stop => stop.locked);
+    menu.show({ id: 'lift', title: 'Lift',
+      text: locked.length ? locked.map(stop => `${stop.label} is locked. ${stop.locked}`).join(' ') : undefined,
+      items: [...stops.map(stop => ({
+        label: stop.label + (stop.locked ? ' (locked)' : ''), spoken: stop.label + (stop.locked ? '. ' + stop.locked : ''),
+        blocked: !!stop.locked,
+        run: () => enter(rideLift(game, stop.level)),
+      })), { label: 'Stay here', run: () => play(0) }] });
   }
   function person(id: PersonId): void {
     const { name, greeting } = people[id], back = { label: 'Back', run: () => play(0) };
@@ -243,13 +252,15 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
         { label: 'Ask about a puzzle', run: () => read(open.length ? puzzleHints[open[0][0]] : '"You have solved everything I know about."', 'detail', () => person(id)) }, back] });
     }
     const label = id === 'medic' ? 'Get patched up' : id === 'machinist' ? `Improve weapons, ${upgradeCost(game)} credits` : 'Take supplies';
+    const blocked = id === 'medic' ? game.player.health >= game.player.maxHealth
+      : id === 'machinist' ? game.player.credits < upgradeCost(game) : hasFlag(game, 'foreman-gift');
     menu.show({ id: 'person', title: name, text: `${name}. ${greeting} You have ${game.player.credits} credits.`, items: [
-      { label, run: () => apply(hubService(game, id), 0, () => id === 'machinist' ? person(id) : play(0, news)) }, back] });
+      { label, blocked, run: () => apply(hubService(game, id), 0, () => id === 'machinist' ? person(id) : play(0, news)) }, back] });
   }
   function shop(at?: number) {
     menu.show({ id: 'shop', title: `Vance's stock`, at, text: `${news && at !== undefined ? news + ' ' : people.quartermaster.greeting + ' '}You have ${game.player.credits} credits.`, items: [
-      ...shopOffers(game).map((offer, i) => ({ label: `${offer.label}, ${offer.cost}`, spoken: `${offer.label}, ${offer.cost} credits`, run: () => apply(buy(game, offer), 0, () => shop(i)) })),
-      ...(hasFlag(game, 'fallen') ? [{ label: 'Get patched up', run: () => apply(hubService(game, 'medic'), 0, () => shop(0)) }] : []),
+      ...shopOffers(game).map((offer, i) => ({ label: `${offer.label}, ${offer.cost}`, spoken: `${offer.label}, ${offer.cost} credits`, blocked: !!offer.blocked, run: () => apply(buy(game, offer), 0, () => shop(i)) })),
+      ...(hasFlag(game, 'fallen') ? [{ label: 'Get patched up', blocked: game.player.health >= game.player.maxHealth, run: () => apply(hubService(game, 'medic'), 0, () => shop(0)) }] : []),
       { label: 'Back', run: () => play(0) },
     ] });
   }

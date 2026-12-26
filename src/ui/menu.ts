@@ -3,7 +3,9 @@ import { hub } from '../hub';
 import { letter } from './lettering';
 import { options, preferences, save, SwitchFilter } from '../scanner';
 
-export interface Item { readonly label: string; readonly spoken?: string; readonly run: () => void }
+export interface Item { readonly label: string; readonly spoken?: string; readonly run: () => void;
+  /** Shown, so the choice and its reason stay visible, and left out of the scan. */
+  readonly blocked?: boolean }
 export interface Panel {
   /** Used as a CSS class and to keep the scan position when a panel redraws itself. */
   readonly id: string;
@@ -44,7 +46,8 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
     root.style.setProperty('--highlight', settings.highlight);
     hooks.settings(settings);
   }
-  const single = () => panel.items.length === 1;
+  const live = () => panel.items.flatMap((item, i) => item.blocked ? [] : [i]);
+  const single = () => live().length === 1;
   function schedule() {
     clearTimeout(timer);
     if (single() || panel.id === 'confirm' || !settings.automatic || brake || parked || native || document.hidden || blurred || waiting) return;
@@ -108,7 +111,8 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
     schedule();
   }
   function next() {
-    if (active + 1 < buttons.length) return highlight(active + 1);
+    const following = live().find(i => i > active);
+    if (following !== undefined) return highlight(following);
     if (settings.automatic && settings.parking === 'Auto' && ++loops >= settings.loops) parked = true;
     highlight(-1);
   }
@@ -121,11 +125,12 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
     choices.className = to.id + (to.text ? ' reading' : '');
     if (same) {
       // Keep the same buttons, so native focus and the layout both hold still.
-      buttons.forEach((button, i) => { label(button, to.items[i].label); });
+      buttons.forEach((button, i) => { label(button, to.items[i].label); button.disabled = !!to.items[i].blocked; });
     } else {
       buttons = to.items.map((item, i) => {
         const button = document.createElement('button');
         button.type = 'button';
+        button.disabled = !!item.blocked;
         label(button, item.label);
         button.onclick = () => { hooks.input(); choose(i); };
         return button;
@@ -133,13 +138,14 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
       choices.replaceChildren(...buttons);
     }
     hint.scrollTop = 0;
-    const at = single() ? 0 : to.at ?? -1;
+    let at = single() ? live()[0] : to.at ?? -1;
+    if (at >= 0 && to.items[at]?.blocked) at = live().find(i => i > at) ?? live()[0] ?? -1;
     const words = [to.say, to.text, at >= 0 ? to.items[at]?.spoken ?? to.items[at]?.label : to.text || to.say ? '' : to.title].filter(Boolean).join(' ');
-    if (native) buttons[Math.max(0, at)]?.focus();
+    if (native) buttons[at >= 0 ? at : live()[0] ?? 0]?.focus();
     highlight(at, words, !!(to.important || to.text));
   }
   function choose(index: number) {
-    if (index < 0 || !panel.items[index]) return;
+    if (index < 0 || !panel.items[index] || panel.items[index].blocked) return;
     brake = false;
     parked = !native && settings.automatic && settings.parking === 'Chosen';
     panel.items[index].run();
@@ -217,7 +223,7 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
       return;
     }
     if (panel.id === 'confirm' && e.key === ' ') { cycle('automatic'); confirmed(); }
-    else if (single()) choose(0);
+    else if (single()) choose(live()[0]);
     else if (e.key === 'Enter') choose(active);
     else if (!settings.automatic) next();
     else if (settings.brake) { brake = !brake; instructions(); schedule(); }
