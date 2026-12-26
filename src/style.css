@@ -62,6 +62,7 @@ nav:has(.detail) #hint { text-align: left; }
   font: 800 clamp(1rem, 1.5vw, 1.55rem)/1.15 system-ui, sans-serif; overflow-wrap: anywhere;
 }
 #choices button:hover { background: #524833; }
+#choices button:disabled { opacity: .55; cursor: default; }
 #choices button:is(.scanned, :focus-visible) {
   outline: 4px solid var(--highlight); outline-offset: -4px; background: #451c08; color: var(--highlight);
   text-decoration: underline; text-underline-offset: .16em; text-decoration-thickness: .1em;
