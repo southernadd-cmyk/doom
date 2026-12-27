@@ -44,3 +44,7 @@ Node 22: `npm install`, `npm run dev`. Checks: `npm run typecheck`, `npm run lin
 `npx playwright install chromium`, `npm run smoke`.
 
 See the [plan](plan.md) and [accessibility contract](accessibility.md).
+
+## Licence
+
+The [MIT licence](LICENSE) covers this game's own source code only. The Freedoom art, sound and music and other third-party work keep their own licences: see [ASSET-LICENSES.md](ASSET-LICENSES.md).
