@@ -26,9 +26,12 @@ Freedoom licence and credits must accompany distribution. See public/assets/free
 
 ## DM01c — status bar and portrait
 
-All 93 PNGs in `public/assets/freedoom/graphics/` are unmodified copies from
+92 of the 93 PNGs in `public/assets/freedoom/graphics/` are unmodified copies from
 [graphics at cf61a521](https://github.com/freedoom/freedoom/tree/cf61a5218bc958417d9a73151a2af5d4073ee62d/graphics).
-The Freedoom licence and credits above apply.
+`stbar.png` is modified from that source: the baked-in status label is respelled
+from ARMOR to ARMOUR (51 pixels in the label strip; final R shifted right, U drawn
+in the same greys). The Freedoom licence and credits above apply, including to the
+modified file.
 
 | Files (lowercase, .png) | Count | Purpose |
 |---|---:|---|
