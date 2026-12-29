@@ -2,7 +2,7 @@ import { drawLogo, loadLetters } from './ui/lettering';
 import { GameAudio } from './audio/audio';
 import { hub } from './hub';
 import { levels } from './content/levels';
-import { objective, surroundings, threatReport, type Outcome } from './core/rules';
+import { objective, surroundings, threatReport, whereAmI, type Outcome } from './core/rules';
 import type { Game } from './core/state';
 import { roomAt } from './content/rooms';
 import { drawMap } from './render/map';
@@ -50,7 +50,12 @@ function present(game: Game, outcome?: Outcome) {
   const room = roomAt(game.level, game.player.x, game.player.y);
   place.textContent = levels[game.level].name + (room ? ': ' + room.toLowerCase() : '');
   goal.textContent = objective(game);
-  viewport.setAttribute('aria-label', `Turn ${game.turn}. ${threatReport(game)} ${surroundings(game)}`);
+  // The renderer and flat map share one description. Keep it available
+  // for review independently of the short labels used by the switch scanner.
+  const scene = [whereAmI(game), threatReport(game), surroundings(game), goal.textContent].filter(Boolean).join(' ');
+  viewport.setAttribute('aria-label', `Turn ${game.turn}. ${scene}`);
+  const description = $('#scene-description');
+  if (description.textContent !== scene) description.textContent = scene;
 }
 void Promise.all([loadLetters(), hub?.ready]).then(() => {
   void drawLogo(document.querySelector<SVGSVGElement>('#logo')!);
@@ -60,6 +65,7 @@ void Promise.all([loadLetters(), hub?.ready]).then(() => {
     title: on => {
       document.body.classList.toggle('at-title', on);
       $('header').hidden = on;
+      $('#scene-description').hidden = on;
       $('#logo').toggleAttribute('hidden', !on);
     },
   }, new Saves(), () => crypto.getRandomValues(new Uint32Array(1))[0]);
