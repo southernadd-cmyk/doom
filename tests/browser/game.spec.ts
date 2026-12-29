@@ -78,6 +78,20 @@ for (const [level, x, y, opened, longest] of [['pumps', 9, 2, [2 * 23 + 4, 2 * 2
   });
 }
 
+test('the skull never covers the words of a settings choice on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await seed(page, manual);
+  await page.goto('/');
+  await click(page, 'Settings');
+  const room = await page.locator('#choices button').evaluateAll(all => all.map(b => {
+    const words = document.createRange(); words.selectNodeContents(b);
+    const size = parseFloat(getComputedStyle(b).fontSize), text = words.getBoundingClientRect(), box = b.getBoundingClientRect();
+    return text.left - box.left >= 1.5 * size && text.top >= box.top - 1 && text.bottom <= box.bottom + 1;
+  }));
+  expect(room.length).toBeGreaterThan(1);
+  expect(room).not.toContain(false);
+});
+
 test('no screen scrolls the page at supported sizes', async ({ page }) => {
   const at = gameOn('archive', { x: 9, y: 7, facing: 'east' });
   await seed(page, manual, { ...at, worlds: { ...at.worlds, archive: { ...at.worlds.archive!, enemies: [] } } });

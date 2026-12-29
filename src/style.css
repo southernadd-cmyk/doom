@@ -107,6 +107,11 @@ nav:has(.detail) #hint { text-align: left; }
 /* Settings have up to eight choices, too many for one readable stack. */
 .at-title #choices:is(.settings, .group) { grid-template-columns: 1fr 1fr; width: min(96vw, 56rem); }
 .at-title #choices:is(.settings, .group) button { font-size: clamp(1rem, 2.8dvh, 1.6rem); }
+/* Narrow columns: room for the skull beside the words, not over them. */
+@media (max-width: 650px) {
+  .at-title #choices:is(.settings, .group) { grid-auto-rows: minmax(max(2.4rem, 7dvh), auto); }
+  .at-title #choices:is(.settings, .group) button { padding-inline: 1.9em .1em; }
+}
 
 /* Status */
 section { grid-row: 3; background: #191919; }
