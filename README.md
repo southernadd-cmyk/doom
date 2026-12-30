@@ -1,5 +1,7 @@
 # Hell Descent
 
+[Play Hell Descent](https://southernadd-cmyk.github.io/doom/) · [Switch Game Hub](https://southernadd-cmyk.github.io/switch/) · [Hub accessibility guide](https://github.com/southernadd-cmyk/switch/blob/main/accessibility.md)
+
 A turn-based first-person adventure RPG, playable with one or two switches. You maintain the lifts at Harrow Deep,
 a drilling station that has just broken through into something hollow.
 
@@ -8,7 +10,14 @@ art, sound and music from [Freedoom](https://github.com/freedoom/freedoom). See 
 
 ## Playing
 
-Enter selects. Space stops the scan, or moves it along in two-switch mode. Nothing moves until you act.
+Explore Harrow Deep, uncover secrets, rescue trapped crew and solve puzzles to open the next area. Move, turn, inspect and choose combat actions from menus rather than requiring first-person aiming. Enemies respond to committed gameplay actions, not to time spent reading or scanning. When safe, Go to… shortcuts travel through known corridors and stop at new decisions or threats. Gain improvements, manage ammunition and armour, and trade with rescued crew.
+
+- **One switch:** wait for the highlight, then press your switch to choose.
+- **Two switches:** press your Next switch to move the highlight; press your Select switch to choose.
+- For automatic scanning with an additional pause switch, configure the optional pause/resume role in Settings.
+- Settings offer scanning speed, input filtering, parking, speech and speech wait, plus separate effects/music volume. The game supports high contrast, larger text and reduced motion through its display settings. Where 3D rendering is unavailable, a map presentation provides the same gameplay.
+
+Difficulty changes the campaign's challenge; time pressure is not required. Continue a saved game or restart your current level from a checkpoint. Save and exit is available in the in-game menu.
 
 | Level | Puzzle | Opens |
 |---|---|---|
@@ -34,9 +43,13 @@ campaign on each difficulty using only what the interface offers.
 
 ## Switch Game Hub
 
-`public/hub.config.json` lists the game in the [hub](https://github.com/southernadd-cmyk/switch); setting `hubs.switch`
+`public/hub.config.json` lists the game in the [Hub](https://southernadd-cmyk.github.io/switch/); setting `hubs.switch`
 to false takes it off again. Inside the hub, `src/hub.ts` follows the hub's scan, speech and display settings, keeps a
-separate save for each player and adds Exit to hub. Opened on its own, the game keeps its own settings and save.
+separate save for each player and adds Exit to hub. Opened on its own, the game keeps its own settings and save. Hub achievements recognise exploration, rescues and campaign milestones.
+
+The project maintainer reported testing the then-current version of Hell Descent with one and two physical switches (Pretorian SimplyWorks, Chrome on Windows 11) on 23 December 2026. [Recorded hardware evidence](https://github.com/southernadd-cmyk/switch/blob/main/accessibility.md#evidence-available) applies to that date, not to later releases.
+
+See the [accessibility contract](accessibility.md) for the implementation, recorded verification and outstanding checks. WCAG conformance, screen-reader use and every hardware/browser combination are not established by automated tests alone.
 
 ## Working on it
 
