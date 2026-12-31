@@ -514,6 +514,13 @@ function use(turn: Turn): Outcome {
     return refuse(game, 'Not while something can see you.');
   }
   switch (fixture.what) {
+    case 'note': {
+      // Record only a successful read. Being able to see a note is not
+      // enough; refused interactions and unread fixtures reveal nothing.
+      const readNotes = worldOf(game).readNotes ?? [];
+      if (!readNotes.includes(index)) turn.game = withWorld(game, { readNotes: [...readNotes, index] });
+      break;
+    }
     case 'person':
       if (fixture.captive) {
         turn.game = withFlag(game, 'rescued-' + fixture.id);

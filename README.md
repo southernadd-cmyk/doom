@@ -19,6 +19,8 @@ Explore Harrow Deep, uncover secrets, rescue trapped crew and solve puzzles to o
 
 Difficulty changes the campaign's challenge; time pressure is not required. Continue a saved game or restart your current level from a checkpoint. Save and exit is available in the in-game menu.
 
+**Field notebook:** open Menu → Field notebook to reread only notes you have actually used, check encountered locked doors, and review known missing or rescued crew. The notebook never reveals unread notes or undiscovered secrets; older saves can reread a note to record it. Pages preserve the turn and normal story progress.
+
 | Level | Puzzle | Opens |
 |---|---|---|
 | Intake | Breakers that throw their neighbours | The lift |

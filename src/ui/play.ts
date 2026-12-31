@@ -14,6 +14,7 @@ import {
 } from '../core/puzzles';
 import { createGame, difficulties, hasFlag, thingAt, worldOf, type Difficulty, type Game, type PerkId } from '../core/state';
 import { gap, isWalkable, relativeFacing } from '../core/grid';
+import { notebook, notebookPages, type NotebookSection } from '../core/notebook';
 import { inventory } from '../render/hud';
 import type { Item, mountMenu } from './menu';
 import type { Saves } from './saves';
@@ -189,10 +190,39 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
       { label: 'Settings', run: () => menu.openSettings(() => pause(1)) },
       { label: 'How to play', run: () => read(howToPlay, 'detail', () => pause(2)) },
       { label: 'Progress', run: () => read(progress(), 'detail', () => pause(3)) },
-      { label: 'Restart level', run: () => menu.show({ id: 'sure', title: 'Go back to when you arrived here?', items: [{ label: 'Keep playing', run: () => pause(4) }, { label: 'Restart level', run: retry }] }) },
+      { label: 'Field notebook', run: () => openNotebook() },
+      { label: 'Restart level', run: () => menu.show({ id: 'sure', title: 'Go back to when you arrived here?', items: [{ label: 'Keep playing', run: () => pause(5) }, { label: 'Restart level', run: retry }] }) },
       { label: 'Save and quit', run: () => { saves.save(game); title(); } },
       ...(hub ? [{ label: 'Exit to hub', spoken: 'Save and exit to hub', run: () => { saves.save(game); hub?.exit(); } }] : []),
     ] });
+  }
+  const sections: Record<NotebookSection, string> = { notes: 'Read notes', doors: 'Known locked doors', rescues: 'Rescue records' };
+  function openNotebook(at?: number) {
+    const entries = notebook(game);
+    menu.show({ id: 'notebook', title: 'Field notebook', at,
+      text: 'Your discoveries only. Read a note to keep it here. Checking the notebook does not take a turn.',
+      items: [
+        ...(Object.keys(sections) as NotebookSection[]).map((section, i) => ({
+          label: sections[section] + ' (' + entries[section].length + ')',
+          run: () => readNotebook(section, 0, i),
+        })),
+        { label: 'Back', run: () => pause(4) },
+      ] });
+  }
+  function readNotebook(section: NotebookSection, page: number, backIndex: number) {
+    const pages = notebookPages(notebook(game)[section]);
+    const back = { label: 'Back', run: () => openNotebook(backIndex) };
+    if (!pages.length) return menu.show({ id: 'detail', title: sections[section],
+      text: section === 'notes' ? 'No notes recorded yet. Read a note in the world to keep it here.' :
+        section === 'doors' ? 'No encountered doors currently need a pass or an unresolved mechanism.' : 'No missing or rescued people recorded yet.',
+      items: [back] });
+    const current = pages[page];
+    const items: Item[] = [
+      ...(page + 1 < pages.length ? [{ label: 'Next page', run: () => readNotebook(section, page + 1, backIndex) }] : []),
+      ...(page > 0 ? [{ label: 'Previous page', run: () => readNotebook(section, page - 1, backIndex) }] : []),
+      back,
+    ];
+    menu.show({ id: 'detail', title: sections[section], text: current.title + ' · Page ' + (page + 1) + ' of ' + pages.length + '\n' + current.text, items });
   }
   function progress(): string {
     const alive = worldOf(game).enemies.filter(e => isAlive(e) && !enemyInfo(e.kind).inert).length;

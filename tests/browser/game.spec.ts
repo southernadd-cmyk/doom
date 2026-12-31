@@ -220,3 +220,64 @@ test('reduced motion, contrast and large text persist', async ({ page }) => {
   await expect(page.locator('nav')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
   expect(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.scrollHeight])).toEqual([360, 640]);
 });
+
+test('field notebook keeps only the notes actually read, survives reload and returns without taking a turn', async ({ page }) => {
+  const at = gameOn('intake', { x: 2, y: 2, facing: 'south' });
+  const game = { ...at, worlds: { intake: { ...at.worlds.intake!, enemies: [] } } };
+  await seed(page, { ...manual, largeText: true, filter: 50 }, game);
+  await page.goto('/');
+  await click(page, 'Continue');
+  await click(page, 'Menu'); await click(page, 'Field notebook');
+  await expect(page.getByRole('button', {name:'Read notes (0)'})).toBeVisible();
+  await click(page, 'Back'); await click(page, 'Resume'); await click(page, 'Read shift handover');
+  await expect(page.locator(hint)).toContainText('Every breaker you throw');
+  await click(page, 'Back');
+  await page.reload(); await click(page, 'Continue');
+  // Use actual emulated two-switch operations to open the notebook, then page through.
+  const choose = async (label: string) => {
+    for (let i=0;i<20;i++) {
+      if (await page.locator('.scanned').textContent({timeout:100}).catch(()=>null) === label) {
+        await page.keyboard.press('Enter'); await page.waitForTimeout(65); return;
+      }
+      await page.keyboard.press('Space'); await page.waitForTimeout(65);
+    }
+    throw new Error('Could not reach '+label);
+  };
+  await choose('Menu'); await choose('Field notebook'); await choose('Read notes (1)');
+  await expect(page.locator(hint)).toContainText('Shift handover');
+  await expect(page.locator(hint)).not.toContainText('Scorched note');
+  for (const [width,height] of [[1366,768],[844,390],[360,640]]) {
+    await page.setViewportSize({width,height});
+    const fit = await page.evaluate(() => {
+      const h=document.querySelector<HTMLElement>('#hint')!;
+      return document.documentElement.scrollHeight<=innerHeight+1 && h.scrollHeight<=h.clientHeight+1 &&
+        Array.from(document.querySelectorAll<HTMLElement>('#choices button')).every(b=>b.getBoundingClientRect().bottom<=innerHeight+1);
+    });
+    expect(fit, width+'x'+height).toBe(true);
+  }
+  await choose('Next page'); await choose('Previous page'); await choose('Back'); await choose('Back'); await choose('Resume');
+  await expect(page.locator('#viewport')).toHaveAttribute('aria-label', /Turn 0\./);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('hell-descent:save:v1')!).turn)).toBe(0);
+});
+
+test('field notebook also works with a single automatic scanning switch', async ({page}) => {
+  const at = gameOn('intake');
+  const game = { ...at, worlds: { intake: { ...at.worlds.intake!, readNotes: [3 * 21 + 2], enemies: [] } } };
+  await seed(page,{ automatic:true, interval:1, filter:50 },game);
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now()+1000));
+  await page.goto('/');
+  const choose = async (label: string) => {
+    for(let i=0;i<18;i++){
+      if (await page.locator('.scanned').textContent({timeout:100}).catch(()=>null)===label) {
+        await page.keyboard.press('Enter'); await page.clock.runFor(100); return;
+      }
+      await page.clock.runFor(1000);
+    }
+    throw new Error('Could not scan to '+label);
+  };
+  await choose('Continue'); await choose('Menu'); await choose('Field notebook'); await choose('Read notes (1)');
+  await expect(page.locator(hint)).toContainText('Shift handover');
+  await choose('Next page'); await choose('Back'); await choose('Back'); await choose('Resume');
+  await expect(page.locator('#viewport')).toHaveAttribute('aria-label',/Turn 0\./);
+});
