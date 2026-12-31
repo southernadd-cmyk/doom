@@ -281,3 +281,47 @@ test('field notebook also works with a single automatic scanning switch', async 
   await choose('Next page'); await choose('Back'); await choose('Back'); await choose('Resume');
   await expect(page.locator('#viewport')).toHaveAttribute('aria-label',/Turn 0\./);
 });
+
+test('Intake: two switches can inspect a drum, back out and fire without losing a turn', async ({ page }) => {
+  await seed(page, { ...manual, filter: 50 }, gameOn('intake', { x: 3, y: 2, facing: 'east' }));
+  await page.goto('/');
+  await click(page, 'Continue');
+  const choose = async (label: RegExp) => {
+    for (let i = 0; i < 12; i++) {
+      if (label.test(await page.locator('.scanned').textContent({ timeout: 100 }).catch(() => '') ?? '')) {
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(90);
+        return;
+      }
+      await page.keyboard.press('Space');
+      await page.waitForTimeout(90);
+    }
+    throw new Error('Could not scan to ' + label);
+  };
+  await choose(/^Open door/);
+  await choose(/^Attack/);
+  const drum = page.getByRole('button', { name: /Fuel drum.*Blast hits Husk/ });
+  await expect(drum).toBeVisible();
+  for (const [width, height] of [[844, 390], [360, 640]]) {
+    await page.setViewportSize({ width, height });
+    expect(await drum.evaluate(b => b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1)).toBe(true);
+  }
+  await choose(/^Back$/);
+  await expect(page.locator('#viewport')).toHaveAttribute('aria-label', /Turn 1\./);
+  await choose(/^Attack/);
+  await choose(/^Fuel drum/);
+  await expect(page.locator('#viewport')).toHaveAttribute('aria-label', /Turn 2\./);
+  await expect(page.locator(hint)).toContainText('Husk defeated');
+});
+
+test('Intake: the pay office offers plasma while the Steward aims', async ({ page }) => {
+  await seed(page, manual, gameOn('intake', { x: 15, y: 7, facing: 'east', health: 15 }));
+  await page.goto('/');
+  await click(page, 'Continue');
+  await click(page, 'Open door');
+  await click(page, 'Forward');
+  await click(page, /^Attack/);
+  await expect(page.getByRole('button', { name: /Steward.*aiming/ })).toBeVisible();
+  await click(page, /Plasma tank.*Heal 12/);
+  await expect(page.locator(hint)).toContainText('You recover some health');
+});

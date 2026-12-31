@@ -5,7 +5,7 @@ import { people } from '../content/people';
 import { ammoKinds, weaponInfo, weaponOrder } from '../content/weapons';
 import {
   act, ahead, anchorsLeft, bearing, begin, buy, canFire, describeTile, destinations, enemyAt, fixtureAt, fixtureName, gridOf, hubService, isAlive, liftStops, objective, perks,
-  rideLift, shopOffers, solve, sting, surroundings, takePerk, targets, threatReport, tileAt, upgradeCost, visibleThreats, whereAmI,
+  rideLift, sceneryCue, shopOffers, solve, sting, surroundings, takePerk, targets, threatReport, tileAt, upgradeCost, visibleThreats, whereAmI,
   type Command, type Outcome,
 } from '../core/rules';
 import {
@@ -120,7 +120,11 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
         return { label: verb + (fixture.what === 'person' ? name : name.charAt(0).toLowerCase() + name.slice(1)), run: go({ type: 'use' }, 0) };
       }
     }
-    if (inRange.length && canFire(game)) return { label: 'Shoot ' + enemyInfo(inRange[0].kind).name.toLowerCase(), run: go({ type: 'attack', target: inRange[0].id }, 0) };
+    if (inRange.length && canFire(game)) {
+      if (game.level === 'intake' && inRange.length > 1) return { label: 'Shoot…', run: chooseTarget };
+      const cue = sceneryCue(game, inRange[0]);
+      return { label: 'Shoot ' + enemyInfo(inRange[0].kind).name.toLowerCase() + (cue ? ', ' + cue : ''), run: go({ type: 'attack', target: inRange[0].id }, 0) };
+    }
     return { label: 'Wait', run: go({ type: 'wait' }, 0) };
   }
   function play(at: number, say?: string) {
@@ -144,10 +148,14 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
   }
   function chooseTarget() {
     const list = targets(game).slice(0, 7);
-    menu.show({ id: 'targets', title: 'Choose a target', items: [...list.map(e => ({
-      label: `${enemyInfo(e.kind).name}, ${gap(e, game.player)} ${bearing(game, e)}, ${e.health} health${e.aiming ? ', aiming' : ''}`,
-      run: go({ type: 'attack', target: e.id }, 0),
-    })), { label: 'Back', run: () => play(0) }] });
+    menu.show({ id: 'targets', title: 'Choose a target', items: [...list.map(e => {
+      const cue = sceneryCue(game, e);
+      const detail = cue || e.health + ' health' + (e.aiming ? ', aiming' : '');
+      return {
+        label: `${enemyInfo(e.kind).name}, ${gap(e, game.player)} ${bearing(game, e)}, ${detail}`,
+        run: go({ type: 'attack', target: e.id }, 0),
+      };
+    }), { label: 'Back', run: () => play(0) }] });
   }
   function travel(page: number) {
     const all = destinations(game), list = all.slice(page * 6, page * 6 + 6), more = all.length > 6;

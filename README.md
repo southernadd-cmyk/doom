@@ -19,6 +19,8 @@ Explore Harrow Deep, uncover secrets, rescue trapped crew and solve puzzles to o
 
 Difficulty changes the campaign's challenge; time pressure is not required. Continue a saved game or restart your current level from a checkpoint. Save and exit is available in the in-game menu.
 
+**Intake tactics** — Check the target list before firing. A fuel drum can catch a nearby creature or you in its blast. A plasma tank heals only within two tiles. The amount shown is the health restored before enemies respond. Reviewing targets and backing out costs no turn.
+
 **Field notebook:** open Menu → Field notebook to reread only notes you have actually used, check encountered locked doors, and review known missing or rescued crew. The notebook never reveals unread notes or undiscovered secrets; older saves can reread a note to record it. Pages preserve the turn and normal story progress.
 
 | Level | Puzzle | Opens |

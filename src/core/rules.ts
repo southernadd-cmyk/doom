@@ -89,6 +89,24 @@ export function anchorsLeft(game: Game): number {
 export function targets(game: Game, weapon = game.player.weapon): Enemy[] {
   return visibleEnemies(game).filter(e => gap(e, game.player) <= weaponInfo(weapon).range);
 }
+const plasmaRange = 2, plasmaHealth = 12;
+
+/** Only describe visible neighbours of a target. No turn simulation or hidden enemies. */
+export function sceneryCue(game: Game, target: Enemy): string {
+  if (game.level !== 'intake') return '';
+  const distance = gap(target, game.player);
+  if (target.kind === 'tank') {
+    if (distance > plasmaRange) return 'Too far to heal';
+    const gain = Math.min(plasmaHealth, game.player.maxHealth - game.player.health);
+    return gain > 0 ? 'Heal ' + gain : 'Full health';
+  }
+  if (target.kind !== 'drum') return '';
+  const nearby = visibleThreats(game).filter(e => gap(e, target) === 1);
+  const caught = nearby.length === 1 ? enemyInfo(nearby[0].kind).name : nearby.length ? nearby.length + ' foes' : '';
+  const hits = [distance <= 1 ? 'you' : '', caught].filter(Boolean);
+  return hits.length ? 'Blast hits ' + hits.join(' and ') : '';
+}
+
 export function canFire(game: Game, weapon = game.player.weapon): boolean {
   const { ammo, cost } = weaponInfo(weapon);
   return !ammo || game.player.ammo[ammo] >= cost;
@@ -248,9 +266,9 @@ function hurtEnemy(turn: Turn, id: string, amount: number) {
   }
   if (info.inert === 'tank') {
     turn.play('explode');
-    const near = gap(enemy, turn.game.player) <= 2, { player } = turn.game;
+    const near = gap(enemy, turn.game.player) <= plasmaRange, { player } = turn.game;
     turn.say('The tank bursts.' + (near ? ' You recover some health.' : ' You were too far away to use it.'));
-    if (near) turn.game = withPlayer(turn.game, { health: Math.min(player.maxHealth, player.health + 12) });
+    if (near) turn.game = withPlayer(turn.game, { health: Math.min(player.maxHealth, player.health + plasmaHealth) });
     return;
   }
   if (info.inert) {
