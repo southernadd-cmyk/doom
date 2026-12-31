@@ -44,7 +44,8 @@ test('the hub sets scanning and display, and hears about changes', async ({ page
   await game.getByRole('button', { name: 'Scan timing' }).click();
   await game.getByRole('button', { name: 'Interval 4 s' }).click();
   await expect(game.getByRole('button', { name: 'Interval 5 s' })).toBeVisible();
-  expect(await heard(page)).toContainEqual({ type: 'narbe-scan-settings-changed', settings: { scanInterval: 5000 } });
+  // The message crosses an iframe boundary asynchronously; the redrawn button can appear first.
+  await expect.poll(() => heard(page)).toContainEqual({ type: 'narbe-scan-settings-changed', settings: { scanInterval: 5000 } });
   await game.getByRole('button', { name: 'Back' }).click();
   await game.getByRole('button', { name: 'Sound and music' }).click();
   await game.getByRole('button', { name: /^Music/ }).click();

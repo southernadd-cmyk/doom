@@ -28,6 +28,8 @@ export interface World {
   readonly taken: readonly number[];
   readonly opened: readonly number[];
   readonly hinted: readonly number[];
+  /** Note cells actually read, not merely seen. Optional for older saves. */
+  readonly readNotes?: readonly number[];
 }
 export interface Player extends Point {
   readonly facing: Facing;
@@ -132,6 +134,7 @@ export function parseGame(text: string | null): Game | undefined {
       && player.weapons.every(id => weaponOrder.includes(id)) && Array.isArray(game.flags) && Array.isArray(player.passes)
       && here && [here.enemies, here.seen, here.taken, here.opened, here.hinted].every(Array.isArray)
       && here.enemies.every(e => enemyInfo(e.kind) && Number.isFinite(e.health))
+      && Object.values(worlds).every(world => world?.readNotes === undefined || (Array.isArray(world.readNotes) && world.readNotes.every(Number.isInteger)))
       && typeof game.puzzles === 'object' && Number.isFinite(game.stats.kills);
     return sound ? game : undefined;
   } catch {
