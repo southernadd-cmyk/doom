@@ -1,3 +1,5 @@
+import { enemyInfo } from '../content/enemies';
+import { visibleThreats } from './rules';
 import { levelIds, levels, passNames, type LevelId, type PersonId } from '../content/levels';
 import { people } from '../content/people';
 import { roomAt } from '../content/rooms';
@@ -71,6 +73,17 @@ export function notebook(game: Game): Record<NotebookSection, NotebookEntry[]> {
     });
   }
   return { notes, doors, rescues };
+}
+
+/** Current sightings first, then the creatures encountered earlier in the
+ * same journey. Never infer a creature from explored floor or map data. */
+export function creatureGuide(game: Game): NotebookEntry[] {
+  const visible = new Set(visibleThreats(game).map(e => e.kind));
+  return [...new Set([...visible, ...(game.encountered ?? [])])].map(kind => ({
+    title: enemyInfo(kind).name,
+    place: visible.has(kind) ? 'In sight now' : 'Seen earlier',
+    text: enemyInfo(kind).note,
+  }));
 }
 
 export interface NotebookPage {

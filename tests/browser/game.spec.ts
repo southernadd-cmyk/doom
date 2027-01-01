@@ -325,3 +325,48 @@ test('Intake: the pay office offers plasma while the Steward aims', async ({ pag
   await click(page, /Plasma tank.*Heal 12/);
   await expect(page.locator(hint)).toContainText('You recover some health');
 });
+
+test('creature field guide remembers a seen enemy after defeat and reload without spending a turn', async ({ page }) => {
+  const at = gameOn('landing', { x: 5, y: 1, facing: 'east' });
+  const game = { ...at, encountered: undefined, worlds: { landing: { ...at.worlds.landing!, enemies: [
+    { id: 'visible', kind: 'husk' as const, x: 6, y: 1, health: 1 },
+    { id: 'hidden', kind: 'undertow' as const, x: 2, y: 1, health: 180 },
+  ] } } };
+  await seed(page, { ...manual, filter: 50, largeText: true }, game);
+  await page.goto('/');
+  await click(page, 'Continue');
+  await click(page, 'Kit'); await click(page, 'Creatures');
+  await expect(page.locator(hint)).toContainText('Husk · Page 1 of 1');
+  await expect(page.locator(hint)).toContainText('In sight now');
+  await expect(page.locator(hint)).not.toContainText('Undertow');
+  await click(page, 'Back'); await click(page, 'Back');
+  await click(page, 'Attack Husk');
+  await expect(page.locator(hint)).toContainText('Husk defeated');
+  await page.reload(); await click(page, 'Continue');
+  const choose = async (label: string) => {
+    for (let i = 0; i < 20; i++) {
+      if (await page.locator('.scanned').textContent({ timeout: 100 }).catch(() => null) === label) {
+        await page.keyboard.press('Enter'); await page.waitForTimeout(65); return;
+      }
+      await page.keyboard.press('Space'); await page.waitForTimeout(65);
+    }
+    throw new Error('Could not scan to ' + label);
+  };
+  await choose('Kit'); await choose('Creatures');
+  await expect(page.locator(hint)).toContainText('Husk · Page 1 of 1');
+  await expect(page.locator(hint)).toContainText('Seen earlier');
+  await expect(page.locator(hint)).not.toContainText('Undertow');
+  for (const [width, height] of [[1366, 768], [844, 390], [360, 640]]) {
+    await page.setViewportSize({ width, height });
+    expect(await page.evaluate(() => {
+      const h = document.querySelector<HTMLElement>('#hint')!;
+      return document.documentElement.scrollHeight <= innerHeight + 1 && h.scrollHeight <= h.clientHeight + 1 &&
+        Array.from(document.querySelectorAll<HTMLElement>('#choices button')).every(b => b.getBoundingClientRect().bottom <= innerHeight + 1);
+    })).toBe(true);
+  }
+  await choose('Back'); await choose('Back');
+  await expect(page.locator('#viewport')).toHaveAttribute('aria-label', /Turn 1\./);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('hell-descent:save:v1')!));
+  expect(saved.encountered).toEqual(['husk']);
+  expect(saved.turn).toBe(1);
+});

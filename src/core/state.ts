@@ -1,5 +1,5 @@
 import type { Facing, Point } from './grid';
-import { enemyInfo, type EnemyKind } from '../content/enemies';
+import { enemyInfo, enemyKinds, type EnemyKind } from '../content/enemies';
 import { ammoKinds, weaponOrder, type AmmoKind, type WeaponId } from '../content/weapons';
 import { common, levelIds, levels, type LevelId, type PassId, type Thing } from '../content/levels';
 
@@ -62,6 +62,8 @@ export interface Game {
   readonly perksDue: number;
   readonly stats: { readonly kills: number; readonly secrets: number; readonly deaths: number };
   readonly finished: boolean;
+  /** Creature kinds actually sighted in this journey. Absent in older saves. */
+  readonly encountered?: readonly EnemyKind[];
 }
 
 export const cellIndex = (level: LevelId, x: number, y: number) => y * levels[level].map[0].length + x;
@@ -135,6 +137,8 @@ export function parseGame(text: string | null): Game | undefined {
       && here && [here.enemies, here.seen, here.taken, here.opened, here.hinted].every(Array.isArray)
       && here.enemies.every(e => enemyInfo(e.kind) && Number.isFinite(e.health))
       && Object.values(worlds).every(world => world?.readNotes === undefined || (Array.isArray(world.readNotes) && world.readNotes.every(Number.isInteger)))
+      && (game.encountered === undefined || (Array.isArray(game.encountered) && game.encountered.every(kind =>
+        Object.hasOwn(enemyKinds, kind) && !enemyInfo(kind).inert)))
       && typeof game.puzzles === 'object' && Number.isFinite(game.stats.kills);
     return sound ? game : undefined;
   } catch {
