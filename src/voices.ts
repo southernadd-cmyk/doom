@@ -1,4 +1,5 @@
 import { hub, type HubVoice } from './hub';
+import { localVoice, offlinePlay } from './offline';
 
 const key = 'hell-descent:voice:v1';
 type Identity = Pick<SpeechSynthesisVoice, 'name' | 'voiceURI' | 'lang'>;
@@ -44,7 +45,19 @@ export class Voices {
       ?? (matches.length === 1 ? matches[0] : undefined);
   }
 
+  // This is a temporary playback decision, not a change to the player's saved voice.
+  get local() {
+    const all = typeof speechSynthesis === 'undefined' ? [] : speechSynthesis.getVoices?.() ?? [];
+    return localVoice(all, this.current);
+  }
+
   get label() {
+    if (offlinePlay()) {
+      const local = this.local;
+      const preferred = this.current?.name ?? 'Browser default';
+      return local ? (local.name === preferred ? local.name : local.name + ' · Offline voice')
+        : 'Offline speech unavailable';
+    }
     if (hub) return this.current?.name ?? 'Browser default';
     if (!this.saved) return this.available.length ? 'Browser default' : 'Browser default · No English voices listed';
     const label = this.saved.name + ' (' + this.saved.lang + ')';

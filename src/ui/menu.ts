@@ -1,5 +1,6 @@
 import { Voices } from '../voices';
 import { hub } from '../hub';
+import { offlinePlay } from '../offline';
 import { letter } from './lettering';
 import { options, preferences, save, SwitchFilter } from '../scanner';
 
@@ -34,7 +35,8 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
   const canSpeak = !!window.speechSynthesis && !!window.SpeechSynthesisUtterance;
   let brake = false, parked = false, native = false, blurred = false, waiting = false;
   let loops = 0, active = -1, generation = 0;
-  let timer: number | undefined, recovery: number | undefined;
+  let timer: number | undefined, recovery: number | undefined, startup: number | undefined;
+  let offlineSpeechFailed = false;
   let panel: Panel = { id: 'empty', title: '', items: [] };
   let buttons: HTMLButtonElement[] = [];
 
@@ -56,14 +58,17 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
   function announce(text: string, important = false, test = false) {
     const token = ++generation;
     clearTimeout(recovery);
+    clearTimeout(startup);
     waiting = false;
     hooks.speaking(false);
-    const speak = canSpeak && (test || (settings.speech && !native));
+    const offline = offlinePlay(), voice = offline ? voices.local : voices.current;
+    const speak = canSpeak && (!offline || !!voice) && (test || (settings.speech && !native));
     announcement.textContent = speak ? '' : text;
     if (canSpeak) speechSynthesis.cancel();
     hub?.hush();
+    if (offline) instructions();
     if (!speak || !text) return;
-    const utterance = new SpeechSynthesisUtterance(text), voice = voices.current;
+    const utterance = new SpeechSynthesisUtterance(text);
     utterance.rate = settings.rate;
     utterance.pitch = settings.pitch;
     utterance.volume = settings.volume / 100;
@@ -74,24 +79,42 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
     const finish = () => {
       if (token !== generation) return;
       clearTimeout(recovery);
+      clearTimeout(startup);
       hooks.speaking(false);
       if (!waiting) return;
       waiting = false;
       schedule();
     };
-    utterance.onstart = () => { if (token === generation) hooks.speaking(true); };
+    const failed = () => {
+      if (token !== generation) return;
+      announcement.textContent = text;
+      if (offline) { offlineSpeechFailed = true; instructions(); }
+      finish();
+    };
+    utterance.onstart = () => {
+      if (token !== generation) return;
+      clearTimeout(startup);
+      if (offline && offlineSpeechFailed) { offlineSpeechFailed = false; instructions(); }
+      hooks.speaking(true);
+    };
     utterance.onend = finish;
-    utterance.onerror = () => { if (token === generation) announcement.textContent = text; finish(); };
+    utterance.onerror = failed;
     // Some browsers never report the end of speech, so scanning always recovers.
-    if (hold) recovery = window.setTimeout(finish, Math.min(20000, 3000 + text.length * 80 / settings.rate));
-    const inHub = hub?.speak(text, reason => {
+    if (hold) recovery = window.setTimeout(offline ? () => { if (token === generation) { failed(); speechSynthesis.cancel(); } } : finish,
+      Math.min(20000, 3000 + text.length * 80 / settings.rate));
+    const inHub = !offline && hub?.speak(text, reason => {
       if (token !== generation) return;
       if (reason !== 'ended') announcement.textContent = text;
       finish();
     });
     if (inHub) { if (token === generation) hooks.speaking(true); return; }
+    if (offline) {
+      // Some installed voices never start. A failed start still exposes the
+      // label and releases Wait for speech; never try an online/default voice.
+      startup = window.setTimeout(() => { if (token === generation) { failed(); speechSynthesis.cancel(); } }, 1000);
+    }
     try { speechSynthesis.speak(utterance); }
-    catch { announcement.textContent = text; finish(); }
+    catch { failed(); }
   }
   const keys = () => native ? 'Tab to move · Enter to select' : parked ? 'Scan parked · Press your switch to resume'
     : !settings.automatic ? 'Next switch: move · Select switch: choose' : brake ? 'Scan paused · Optional pause switch: resume · Select switch: choose'
@@ -99,7 +122,9 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
   function instructions() {
     const playing = panel.id === 'actions';
     const note = parked ? 'Scan parked · Press your switch to resume' : brake && playing ? 'Scan paused · Press your optional pause switch to resume' : '';
-    hint.textContent = panel.text ? panel.text + (note ? '\n' + note : '') : playing ? note : panel.title + ' · ' + keys();
+    const unavailable = offlinePlay() && settings.speech && !native && (!canSpeak || !voices.local || offlineSpeechFailed);
+    const words = panel.text ? panel.text + (note ? '\n' + note : '') : playing ? note : panel.title + ' · ' + keys();
+    hint.textContent = [words, unavailable ? 'Offline speech unavailable. Read the highlighted choice.' : ''].filter(Boolean).join('\n');
     hint.hidden = !hint.textContent;
   }
   function highlight(index: number, spoken?: string, important = false) {
@@ -200,7 +225,7 @@ export function mountMenu(hooks: { settings: (s: Settings) => void; speaking: (o
 
   if (canSpeak) {
     voices.refresh();
-    speechSynthesis.addEventListener?.('voiceschanged', () => voices.refresh());
+    speechSynthesis.addEventListener?.('voiceschanged', () => { voices.refresh(); if (offlinePlay()) instructions(); });
   }
   window.addEventListener('keyup', e => filter.release(e.key));
   window.addEventListener('keydown', e => {
