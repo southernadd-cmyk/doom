@@ -5,7 +5,7 @@ import { people } from '../content/people';
 import { ammoKinds, weaponInfo, weaponOrder } from '../content/weapons';
 import {
   act, ahead, anchorsLeft, bearing, begin, buy, canFire, describeTile, destinations, enemyAt, fixtureAt, fixtureName, gridOf, hubService, isAlive, liftStops, objective, perks,
-  rideLift, sceneryCue, shopOffers, solve, sting, surroundings, takePerk, targets, threatReport, tileAt, upgradeCost, visibleThreats, whereAmI,
+  rememberCreatures, rideLift, sceneryCue, shopOffers, solve, sting, surroundings, takePerk, targets, threatReport, tileAt, upgradeCost, visibleThreats, whereAmI,
   type Command, type Outcome,
 } from '../core/rules';
 import {
@@ -14,7 +14,7 @@ import {
 } from '../core/puzzles';
 import { createGame, difficulties, hasFlag, thingAt, worldOf, type Difficulty, type Game, type PerkId } from '../core/state';
 import { gap, isWalkable, relativeFacing } from '../core/grid';
-import { notebook, notebookPages, type NotebookSection } from '../core/notebook';
+import { creatureGuide, notebook, notebookPages, type NotebookSection } from '../core/notebook';
 import { inventory } from '../render/hud';
 import type { Item, mountMenu } from './menu';
 import type { Saves } from './saves';
@@ -63,7 +63,9 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
     enter(outcome);
   }
   function resume(saved: Game) {
-    game = saved;
+    // Older saves have no bestiary. Start with real sightings on resume.
+    game = rememberCreatures(saved);
+    if (game !== saved) saves.save(game);
     stage.title(false);
     stage.music(levels[game.level].music);
     stage.present(game);
@@ -188,9 +190,19 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
       { label: 'Back', run: () => play(6) },
     ] });
   }
-  function bestiary() {
-    const kinds = [...new Set(visibleThreats(game).map(e => e.kind))];
-    read(kinds.length ? kinds.map(k => `${enemyInfo(k).name}. ${enemyInfo(k).note}`).join('\n\n') : 'Nothing in sight. Look here when a creature is near to learn how it fights.', 'detail', () => kit(6));
+  function bestiary(page = 0) {
+    const pages = notebookPages(creatureGuide(game));
+    const back = { label: 'Back', run: () => kit(6) };
+    if (!pages.length) return menu.show({ id: 'detail', title: 'Creature field guide',
+      text: 'No creatures recorded yet. Creatures you see will appear here.', items: [back] });
+    const current = pages[page];
+    menu.show({ id: 'detail', title: 'Creature field guide',
+      text: current.title + ' · Page ' + (page + 1) + ' of ' + pages.length + '\n' + current.text,
+      items: [
+        ...(page + 1 < pages.length ? [{ label: 'Next page', run: () => bestiary(page + 1) }] : []),
+        ...(page > 0 ? [{ label: 'Previous page', run: () => bestiary(page - 1) }] : []),
+        back,
+      ] });
   }
   function pause(at?: number) {
     menu.show({ id: 'pause', title: 'Paused', at, items: [
@@ -243,13 +255,13 @@ export function startGame(menu: Menu, stage: Stage, saves: Saves, seedOf: () => 
   }
   function died() {
     menu.show({ id: 'dead', title: 'You have died', text: `${news} Nothing is lost for good.`, items: [
-      { label: 'Try this level again', run: retry }, { label: 'Quit to title', run: () => { const back = saves.loadCheckpoint(); if (back) saves.save(back); title(); } },
+      { label: 'Try this level again', run: retry }, { label: 'Quit to title', run: () => { const back = saves.loadCheckpoint(); if (back) saves.save(rememberCreatures(back, game.encountered)); title(); } },
     ] });
   }
   function retry() {
     const back = saves.loadCheckpoint();
     if (!back) return title();
-    game = { ...back, stats: { ...back.stats, deaths: back.stats.deaths + (game.player.health <= 0 ? 1 : 0) } };
+    game = rememberCreatures({ ...back, stats: { ...back.stats, deaths: back.stats.deaths + (game.player.health <= 0 ? 1 : 0) } }, game.encountered);
     saves.checkpoint(game);
     saves.save(game);
     stage.present(game);

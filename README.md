@@ -23,6 +23,8 @@ Difficulty changes the campaign's challenge; time pressure is not required. Cont
 
 **Field notebook:** open Menu → Field notebook to reread only notes you have actually used, check encountered locked doors, and review known missing or rescued crew. The notebook never reveals unread notes or undiscovered secrets; older saves can reread a note to record it. Pages preserve the turn and normal story progress.
 
+**Creature field guide:** Kit → Creatures remembers the kinds of living creatures you have actually seen in this journey, not those hidden beyond walls or outside their sight range. Read one entry at a time, with current sightings first, and revisit known threats later; no turn passes. Sightings persist in the profile's campaign save, even when retrying a level. A new game starts a fresh guide; older saves begin recording sightings as you continue.
+
 | Level | Puzzle | Opens |
 |---|---|---|
 | Intake | Breakers that throw their neighbours | The lift |

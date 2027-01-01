@@ -1,4 +1,4 @@
-import { drumBlast, enemyInfo } from '../content/enemies';
+import { drumBlast, enemyInfo, type EnemyKind } from '../content/enemies';
 import { levels, passNames, type Fixture, type LevelId, type PersonId, type Pickup } from '../content/levels';
 import { people } from '../content/people';
 import { inWords, roomAt } from '../content/rooms';
@@ -30,7 +30,7 @@ class Turn {
   constructor(public game: Game) {}
   say(text: string) { this.messages.push(text); }
   play(sound: Sound) { this.sounds.push(sound); }
-  done(): Outcome { return { game: this.game, messages: this.messages, sounds: this.sounds, path: this.path, open: this.open }; }
+  done(): Outcome { return { game: rememberCreatures(this.game), messages: this.messages, sounds: this.sounds, path: this.path, open: this.open }; }
 }
 const refuse = (game: Game, message: string): Outcome => ({ game, messages: [message], sounds: ['deny'], path: [] });
 export const isAlive = (enemy: Enemy) => enemy.health > 0;
@@ -83,6 +83,14 @@ export function visibleEnemies(game: Game): Enemy[] {
     .sort((a, b) => gap(a, game.player) - gap(b, game.player) || a.id.localeCompare(b.id));
 }
 export const visibleThreats = (game: Game) => visibleEnemies(game).filter(e => !enemyInfo(e.kind).inert);
+
+/** Only the same living creatures that the UI can announce are remembered.
+ * Retained sightings can be supplied when returning to a level checkpoint. */
+export function rememberCreatures(game: Game, retained: readonly EnemyKind[] = []): Game {
+  const known = game.encountered ?? [];
+  const encountered = [...new Set([...known, ...retained, ...visibleThreats(game).map(e => e.kind)])];
+  return encountered.length === known.length ? game : { ...game, encountered };
+}
 export function anchorsLeft(game: Game): number {
   return ['anchor-1', 'anchor-2', 'anchor-3'].filter(id => !hasFlag(game, id)).length;
 }
