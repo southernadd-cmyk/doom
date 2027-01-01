@@ -16,6 +16,7 @@ Explore Harrow Deep, uncover secrets, rescue trapped crew and solve puzzles to o
 - **Two switches:** press your Next switch to move the highlight; press your Select switch to choose.
 - For automatic scanning with an additional pause switch, configure the optional pause/resume role in Settings.
 - Settings offer scanning speed, input filtering, parking, speech and speech wait, plus separate effects/music volume. The game supports high contrast, larger text and reduced motion through its display settings. Where 3D rendering is unavailable, a map presentation provides the same gameplay.
+- The production build includes a verified offline package for the Switch Game Hub. Once offline download is enabled in the Hub, it can be downloaded before playing, and the existing profile saves continue to work without internet. Offline speech uses an installed local browser voice if available; when none can start, the game shows an unavailable notice and releases speech wait without changing the preferred voice.
 
 Difficulty changes the campaign's challenge; time pressure is not required. Continue a saved game or restart your current level from a checkpoint. Save and exit is available in the in-game menu.
 
